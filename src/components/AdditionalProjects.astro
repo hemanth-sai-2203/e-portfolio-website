@@ -1,0 +1,79 @@
+---
+import { ADDITIONAL_PROJECTS } from '../data/portfolio';
+---
+
+<section id="additional-projects" class="border-b border-border-subtle bg-bg-primary py-14 sm:py-16">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+      <div>
+        <p class="font-mono text-xs font-medium uppercase tracking-wider text-text-muted">
+          Archive &amp; Supporting Work
+        </p>
+        <h2 class="mt-1.5 font-display text-2xl font-bold tracking-tight text-text-primary">
+          Additional Projects
+        </h2>
+      </div>
+      <p class="font-mono text-xs text-text-muted">
+        Research prototypes, analytics apps, and core ML benchmarks
+      </p>
+    </div>
+
+    <ul class="mt-6 divide-y divide-border-subtle rounded-xl border border-border-subtle bg-bg-card">
+      {
+        ADDITIONAL_PROJECTS.map((item) => (
+          <li class="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="font-display text-base font-semibold text-text-primary">
+                  {item.title}
+                </h3>
+                <span class="rounded border border-border-subtle bg-bg-secondary px-2 py-0.5 font-mono text-[11px] text-text-secondary">
+                  {item.badge}
+                </span>
+              </div>
+              <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
+                {item.summary}
+              </p>
+              <div class="mt-2.5 flex flex-wrap gap-1.5">
+                {
+                  item.tags.map((tag) => (
+                    <span class="font-mono text-[11px] text-text-muted">
+                      #{tag}
+                    </span>
+                  ))
+                }
+              </div>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2.5">
+              <a
+                href={item.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-secondary px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-focus hover:bg-bg-elevated"
+              >
+                <span>GitHub</span>
+                <span aria-hidden="true">↗</span>
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+              {
+                item.liveDemoUrl && (
+                  <a
+                    href={item.liveDemoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-accent-jade/40 bg-accent-jade/10 px-3 py-1.5 text-xs font-medium text-accent-jade transition-colors hover:border-accent-jade hover:bg-accent-jade/20"
+                  >
+                    <span>Live Demo</span>
+                    <span aria-hidden="true">↗</span>
+                    <span class="sr-only">(opens in a new tab)</span>
+                  </a>
+                )
+              }
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

@@ -1,27 +1,23 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
+import ResearchSpotlight from '../components/ResearchSpotlight.astro';
+import FeaturedProjects from '../components/FeaturedProjects.astro';
+import AutonomousProjects from '../components/AutonomousProjects.astro';
+import AdditionalProjects from '../components/AdditionalProjects.astro';
+import SkillsSection from '../components/SkillsSection.astro';
+import AboutSection from '../components/AboutSection.astro';
+import ContactSection from '../components/ContactSection.astro';
 import { SITE } from '../config/site';
 ---
 
 <BaseLayout title={SITE.title} description={SITE.description} canonicalPath="/">
   <Hero />
-
-  <!-- Phase 1 anchor placeholders for Phase 2 homepage sections -->
-  <section id="research" class="border-b border-border-subtle bg-bg-secondary/35">
-    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      <p class="font-mono text-xs uppercase tracking-wider text-accent-jade">Phase 2 Placeholder · Research Spotlight</p>
-      <h2 class="mt-2 font-display text-2xl font-semibold text-text-primary">
-        Hyperspectral Image Super-Resolution — SDANet &amp; RegionalDSCA
-      </h2>
-      <p class="mt-2 max-w-2xl text-sm text-text-secondary">
-        Dedicated Research Spotlight section, featured engineering projects, archive, skills, about &amp; education, and closing contact sections will be built in Phase 2.
-      </p>
-    </div>
-  </section>
-
-  <section id="projects" class="sr-only" aria-hidden="true"></section>
-  <section id="skills" class="sr-only" aria-hidden="true"></section>
-  <section id="about" class="sr-only" aria-hidden="true"></section>
-  <section id="contact" class="sr-only" aria-hidden="true"></section>
+  <ResearchSpotlight />
+  <FeaturedProjects />
+  <AutonomousProjects />
+  <AdditionalProjects />
+  <SkillsSection />
+  <AboutSection />
+  <ContactSection />
 </BaseLayout>
