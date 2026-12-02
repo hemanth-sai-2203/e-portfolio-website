@@ -1,0 +1,63 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseStudyHeader from './CaseStudyHeader.astro';
+import CaseStudyMeta from './CaseStudyMeta.astro';
+import CaseStudyTOC from './CaseStudyTOC.astro';
+import RelatedProjects from './RelatedProjects.astro';
+
+interface Props {
+  entry: CollectionEntry<'caseStudies'>;
+}
+
+const { entry } = Astro.props;
+const data = entry.data;
+const canonicalPath = `/${data.section}/${data.slug}`;
+---
+
+<BaseLayout
+  title={data.seoTitle}
+  description={data.seoDescription}
+  canonicalPath={canonicalPath}
+  ogType="article"
+>
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <CaseStudyHeader
+      section={data.section}
+      sectionLabel={data.sectionLabel}
+      title={data.title}
+      subtitle={data.subtitle}
+      category={data.category}
+      status={data.status}
+      summary={data.summary}
+      tags={data.tags}
+      repoUrl={data.repoUrl}
+      upstreamUrl={data.upstreamUrl}
+      upstreamLabel={data.upstreamLabel}
+      liveDemoUrl={data.liveDemoUrl}
+    />
+
+    <CaseStudyMeta meta={data.atAGlance} />
+
+    <div class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <CaseStudyTOC items={data.toc} variant="desktop" />
+
+      <div class="min-w-0 lg:col-span-9">
+        <CaseStudyTOC items={data.toc} variant="mobile" />
+
+        <article class="case-study-prose">
+          <slot />
+        </article>
+
+        <RelatedProjects
+          section={data.section}
+          sectionLabel={data.sectionLabel}
+          repoUrl={data.repoUrl}
+          liveDemoUrl={data.liveDemoUrl}
+          prev={data.prevCaseStudy}
+          next={data.nextCaseStudy}
+        />
+      </div>
+    </div>
+  </div>
+</BaseLayout>

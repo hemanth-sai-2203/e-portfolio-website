@@ -2,7 +2,7 @@
 interface Props {
   caseStudyLabel?: string;
   caseStudySlug: string;
-  caseStudyAvailable: boolean;
+  caseStudyAvailable?: boolean;
   githubUrl: string;
   liveDemoUrl?: string;
 }
@@ -10,7 +10,7 @@ interface Props {
 const {
   caseStudyLabel = 'Case Study',
   caseStudySlug,
-  caseStudyAvailable,
+  caseStudyAvailable = true,
   githubUrl,
   liveDemoUrl,
 } = Astro.props;
@@ -18,7 +18,7 @@ const {
 
 <div class="flex flex-wrap items-center gap-2.5">
   {
-    caseStudyAvailable ? (
+    caseStudyAvailable && (
       <a
         href={caseStudySlug}
         class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent-amber/40 bg-accent-amber/10 px-3.5 py-1.5 text-xs font-medium text-accent-amber transition-colors hover:border-accent-amber hover:bg-accent-amber/20"
@@ -26,19 +26,6 @@ const {
         <span>{caseStudyLabel}</span>
         <span aria-hidden="true">→</span>
       </a>
-    ) : (
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        title="Detailed case study scheduled for Phase 3"
-        class="inline-flex min-h-[38px] cursor-not-allowed items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-secondary px-3.5 py-1.5 text-xs font-medium text-text-muted"
-      >
-        <span>{caseStudyLabel}</span>
-        <span class="rounded bg-bg-elevated px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-text-muted">
-          Phase 3
-        </span>
-      </button>
     )
   }
 

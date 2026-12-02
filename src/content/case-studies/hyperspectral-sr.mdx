@@ -1,0 +1,274 @@
+---
+slug: hyperspectral-sr
+section: research
+sectionLabel: Research
+title: "Hyperspectral Image Super-Resolution: Spectral Attention and Spatially-Aware Dynamic Sparsity"
+subtitle: "Investigating 2×2 quadrant dynamic channel sparsity (RegionalDSCA / SADS) against matched global SDANet baselines on Chikusei ×4."
+category: "Research · Deep Learning & Computer Vision"
+status: "Experimental Modification & Controlled Evaluation"
+summary: "An experimental modification of SDANet introducing spatially aware 2×2 dynamic sparsity (RegionalDSCA / SDANET_SADS) to test whether localizing spectral channel selection improves hyperspectral super-resolution under matched 66K EMA controls."
+seoTitle: "Hyperspectral Image Super-Resolution — SDANet & RegionalDSCA | Hemanth Sai Machireddy"
+seoDescription: "Controlled experimental evaluation of RegionalDSCA (Spatially-Aware Dynamic Sparsity) on SDANet for Chikusei x4 hyperspectral image super-resolution, including matched 66K EMA results."
+tags:
+  - PyTorch
+  - BasicSR
+  - Hyperspectral SR
+  - RegionalDSCA
+  - Chikusei ×4
+  - Dynamic Sparsity
+repoUrl: https://github.com/hemanth-sai-2203/SDANet
+upstreamUrl: https://github.com/oucailab/SDANet
+upstreamLabel: Upstream SDANet
+atAGlance:
+  domain: Hyperspectral Image Super-Resolution (HSI-SR)
+  projectType: Undergraduate Thesis / Experimental Research
+  datasetOrEnv: Chikusei ×4 spatial split (128 spectral bands, 4 held-out 512×512 tiles)
+  coreMethods: SDANet baseline, RegionalDSCA (2×2 SADS), Fine-Gate, Output Fusion
+  evaluationScope: Matched 66K EMA checkpoint comparison (3,086,272 parameters)
+  myContribution: Implemented RegionalDSCA / SDANET_SADS, spatial-split verification, matched 66K audit, and fusion experiments
+  collaboratorsOrSupervisor: Supervised by Dr. Adduru U G Sankararao (BTP); built on oucailab/SDANet
+toc:
+  - id: overview
+    label: Overview & Problem
+  - id: setup
+    label: Dataset & Experimental Setup
+  - id: baseline
+    label: SDANet Baseline
+  - id: approach
+    label: RegionalDSCA / SADS
+  - id: variants
+    label: Experimental Variants
+  - id: results
+    label: Matched 66K Results
+  - id: interpretation
+    label: Interpretation & Limitations
+  - id: contributions
+    label: Attribution & Contributions
+  - id: references
+    label: Source References
+nextCaseStudy:
+  title: Task-Aware Low-Light Image Restoration (DarkIR)
+  href: /research/darkir-low-light
+  category: Research
+---
+
+import MetricGrid from '../../components/case-study/MetricGrid.astro';
+import MetricTable from '../../components/case-study/MetricTable.astro';
+import ArchitectureDiagram from '../../components/case-study/ArchitectureDiagram.astro';
+import LimitationPanel from '../../components/case-study/LimitationPanel.astro';
+import ContributionBlock from '../../components/case-study/ContributionBlock.astro';
+import SourceReferences from '../../components/case-study/SourceReferences.astro';
+
+<h2 id="overview">1. Overview &amp; Problem Context</h2>
+
+A hyperspectral image (HSI) captures spatial structure alongside dozens or hundreds of narrow wavelength bands (128 bands on Chikusei), enabling material-level spectral discrimination that standard 3-channel RGB cameras cannot resolve. Because imaging sensors face a physical trade-off between spatial sampling density and spectral resolution, raw hyperspectral cubes often exhibit coarse spatial detail.
+
+Single-image RGB super-resolution assumptions do not transfer directly to HSI reconstruction. Reconstructing high-resolution hyperspectral cubes requires sharpening spatial boundaries across 128 bands simultaneously while preserving inter-band spectral signatures so downstream material signatures do not distort.
+
+In parallel with exploring diffusion priors in a separate repository ([GEWDiff-BTP](https://github.com/hemanth-sai-2203/GEWDiff-BTP), where classifier-free guidance experiments produced mixed reconstruction-versus-FID trade-offs), this research track focused on spectral attention networks built atop the upstream `oucailab/SDANet` implementation.
+
+<h2 id="setup">2. Dataset &amp; Experimental Setup</h2>
+
+All SDANet and Regional SADS experiments were conducted on a spatial split of the **Chikusei** airborne hyperspectral dataset (`scale: 4`, 128 spectral bands) prepared in `prepare_chikusei_sspsr_split.py`.
+
+<MetricGrid
+  columns={4}
+  metrics={[
+    { label: 'Spectral Bands', value: '128', scope: 'Chikusei airborne HSI cube', tone: 'neutral' },
+    { label: 'Upscaling Factor', value: '×4 Bicubic', scope: '128×128 GT patches → 32×32 LR inputs', tone: 'neutral' },
+    { label: 'Training / Eval Split', value: '651 / 62', scope: '128×128 spatial patches (with buffer rows)', tone: 'jade' },
+    { label: 'Held-Out Test Tiles', value: '4 × (512×512)', scope: 'Four spatial tiles from top strip of Chikusei', tone: 'amber' },
+  ]}
+/>
+
+- **Optimization configuration (`SDANetRegionalContinue66KChux4.yml`):** Seed `10`, batch size `16`, Adam optimizer (`lr = 1e-4`, `betas = [0.9, 0.99]`), cosine annealing restarts (`periods = [33000, 33000]`, `eta_min = 1e-7`), and EMA decay `0.999`.
+- **Composite objective:** Pixel-level `L₁` loss (`weight = 1.0`) + spectral angle mapper `SAMLoss` (`weight = 0.2`) to constrain both spatial amplitude error and spectral vector distortion.
+- **Important split guardrail:** The four `512×512×128` test tiles (`Chikusei_test.mat`) come from four spatial regions of one Chikusei scene (`cube[:512, x:x+512, :]`), not four independent scenes. Results therefore cannot establish cross-dataset generalization or statistical significance.
+
+<h2 id="baseline">3. SDANet Baseline Architecture</h2>
+
+The upstream **SDANet** architecture (`basicsr/archs/SDAnet_arch.py`) is a four-stage network (`n_group = 4`, `n_block = [2, 2, 2, 2]`, `n_feats = 128`, `num_heads = 4`), totaling **3,086,272 parameters**.
+
+Instead of applying fixed dense channel attention uniformly across all feature maps, SDANet's **Dynamic Spectral Channel Attention (DSCA)** module predicts an input-dependent sparsity factor `K_g` per sample:
+
+1. A depthwise convolution + 1×1 MLP gate (`k_dconv` → `k_mlp` → global average pool) predicts a continuous scalar in `(0, 1)`.
+2. Across `4` heads (`head_dim = 128 / 4 = 32`), normalized `Q` and `K` projections form a **32×32 channel-relation matrix** per head.
+3. `K_g` selects between `1` and `32` top channel interactions via a hard top-k mask combined with a straight-through sigmoid threshold (`ste_mask_tau = 0.15`), fused alongside a frequency-gated local branch (`_fgse`).
+
+<h2 id="approach">4. Proposed Modification: RegionalDSCA / SADS</h2>
+
+Global DSCA pools the sparsity gate over the entire spatial plane, forcing every image region to share one channel-sparsity ratio. **Spatially-Aware Dynamic Sparsity (SADS)**, implemented via `RegionalDSCA` (`basicsr/archs/SDAnet_sads_arch.py`), tests whether partitioning sparsity estimation across a `2×2` spatial grid alters reconstruction fidelity:
+
+<ArchitectureDiagram
+  title="RegionalDSCA / SADS Mechanism"
+  badge="3,086,272 Matched Params"
+  caption="RegionalDSCA preserves global Q/K/V computation from SDANet while estimating one dynamic top-k sparsity ratio per 2×2 spatial quadrant before projecting each quadrant's attended values."
+>
+  <svg viewBox="0 0 680 170" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full min-w-[520px]" role="img" aria-label="Architecture flow from input feature map through 2x2 spatial region partitioning, regional gate sparsity allocation, dynamic spectral channel attention, to reconstructed features">
+    <rect x="8" y="34" width="110" height="72" rx="8" fill="#181C24" stroke="#272E3B" stroke-width="1.4" />
+    <text x="63" y="64" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="11" font-weight="600">Input Map</text>
+    <text x="63" y="83" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="10">B × 128 × H × W</text>
+
+    <path d="M118 70 H148" stroke="#64728A" stroke-width="1.5" />
+    <polygon points="148,66 156,70 148,74" fill="#64728A" />
+
+    <rect x="158" y="20" width="142" height="100" rx="8" fill="#181C24" stroke="#E5A446" stroke-width="1.4" />
+    <text x="229" y="40" text-anchor="middle" fill="#E5A446" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="600">2×2 Spatial Grid</text>
+    <rect x="174" y="50" width="50" height="26" rx="4" fill="#13161D" stroke="#272E3B" />
+    <rect x="234" y="50" width="50" height="26" rx="4" fill="#13161D" stroke="#272E3B" />
+    <rect x="174" y="82" width="50" height="26" rx="4" fill="#13161D" stroke="#272E3B" />
+    <rect x="234" y="82" width="50" height="26" rx="4" fill="#13161D" stroke="#272E3B" />
+    <text x="199" y="67" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">Q₀₀</text>
+    <text x="259" y="67" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">Q₀₁</text>
+    <text x="199" y="99" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">Q₁₀</text>
+    <text x="259" y="99" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">Q₁₁</text>
+
+    <path d="M300 70 H330" stroke="#64728A" stroke-width="1.5" />
+    <polygon points="330,66 338,70 330,74" fill="#64728A" />
+
+    <rect x="340" y="28" width="166" height="84" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.4" />
+    <text x="423" y="53" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="600">Regional Gate &amp; DSCA</text>
+    <text x="423" y="73" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="9.5">Per-quadrant K_g ∈ [1, 32]</text>
+    <text x="423" y="92" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="9.5">Global 32×32 QKᵀ + STE Mask</text>
+
+    <path d="M506 70 H536" stroke="#64728A" stroke-width="1.5" />
+    <polygon points="536,66 544,70 536,74" fill="#64728A" />
+
+    <rect x="546" y="34" width="126" height="72" rx="8" fill="#181C24" stroke="#272E3B" stroke-width="1.4" />
+    <text x="609" y="64" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="600">Reconstructed</text>
+    <text x="609" y="83" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono Variable, monospace" font-size="10">Local + Regional</text>
+
+    <text x="340" y="150" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="10">Parameter count remains identical to Global SDANet (3,086,272 params) when fine_gate_enabled=False.</text>
+  </svg>
+</ArchitectureDiagram>
+
+- Global `Q`, `K`, and `V` projections remain shared across the full feature map (`_regional_attention`), preserving the exact `3,086,272` parameter budget as the baseline `SDANET`.
+- Only the sparsity ratio `factor` is pooled per quadrant, masked over the `32×32` channel attention matrix, and applied to the corresponding spatial subset of `V`.
+
+<h2 id="variants">5. Experimental Variants Explored</h2>
+
+<MetricTable
+  caption="SDANet experimental variants verified in repository configurations and evaluation scripts"
+  columns={[
+    'Variant',
+    'Config / Script',
+    { header: 'Parameters', align: 'right' },
+    'Experimental Purpose & Documented Outcome',
+  ]}
+  rows={[
+    ['Global SDANet (Matched 66K)', 'SDANetGlobalMatchedContinue66KChux4.yml', '3,086,272', 'Matched-schedule global DSCA control initialized from 33K baseline; marginally highest aggregate MPSNR (40.314650 dB).'],
+    ['Regional SADS (Matched 66K)', 'SDANetRegionalContinue66KChux4.yml', '3,086,272', '2×2 quadrant sparsity control arm; 40.313355 dB MPSNR (−0.001295 dB vs Global control).'],
+    ['Fine-Gate (16 cells)', 'SDANetRegionalFineGateTreatment5KChux4.yml', '3,086,272 + gate', 'Subdivides each 2×2 quadrant into 2×2 cells (16 total) with zero-initialized residual; mixed/negligible differences over 5K control.'],
+    ['Independent Upsampler', 'SDANetIndependentUpsamplerChux4.yml', '~3,676,608*', 'Higher-capacity variant (`SDANET_SADS_IndUp`); weaker standalone reconstruction in recorded evaluations.'],
+    ['Output Fusion (Fixed vs Dynamic Gate)', 'train_dynamic_regional_fusion.py', 'Frozen + MLP gate', 'Post-hoc blending of frozen RegionalFull (66K) and Independent (51K); fixed weight α=0.8 remained strongest practical blend.'],
+  ]}
+  note="*Note: 3,086,272 parameter count for Global SDANet and Regional SADS is verified in results/Matched66K_Analysis/summary.json. The ~3,676,608 count for Independent Upsampler is repository-documented and not re-emitted in Matched66K_Analysis/summary.json."
+/>
+
+<h2 id="results">6. Matched 66K EMA Evaluation Results</h2>
+
+Earlier unaligned runs (such as 33K `SADS_test_metrics.txt` at `39.9855 dB` vs `40.0314 dB` or longer-trained regional runs) confounded attention architecture with training duration and learning-rate schedules. To isolate the effect of `RegionalDSCA`, both `Global SDANet` and `Regional SADS` were continued under identical schedules to **66,000 iterations** and evaluated with `params_ema` weights via `create_matched66k_analysis.py`.
+
+<MetricGrid
+  columns={4}
+  metrics={[
+    { label: 'Global SDANet MPSNR', value: '40.314650 dB', scope: '4 Chikusei tiles · 66K EMA', direction: '↑ higher', source: 'Matched66K_Analysis/summary.json', tone: 'neutral' },
+    { label: 'Regional SADS MPSNR', value: '40.313355 dB', scope: '4 Chikusei tiles · 66K EMA', direction: '↑ higher', source: 'Matched66K_Analysis/summary.json', tone: 'jade' },
+    { label: 'MPSNR Difference', value: '−0.001295 dB', scope: 'Regional SADS − Global SDANet', baseline: 'Global SDANet', source: 'Matched66K_Analysis/summary.json', tone: 'amber' },
+    { label: 'Quadrant MSE Wins', value: '5 / 16', scope: 'Global wins 11/16 quadrants (−0.0647% mean MSE Δ)', source: 'analysis_report.md', tone: 'neutral' },
+  ]}
+/>
+
+<MetricTable
+  caption="Matched 66K EMA aggregate comparison on Chikusei_test.mat (4 tiles × 512×512×128)"
+  columns={[
+    'Metric',
+    'Direction',
+    { header: 'Global SDANet', align: 'right' },
+    { header: 'Regional SADS', align: 'right' },
+    { header: 'Regional − Global', align: 'right' },
+  ]}
+  rows={[
+    ['MPSNR (dB)', 'Higher is better', '40.3146499110', '40.3133546366', '−0.0012952744'],
+    ['SSIM', 'Higher is better', '0.9440142758', '0.9439837754', '−0.0000305005'],
+    ['SAM', 'Lower is better', '2.311066', '2.311717', '+0.000651'],
+    ['ERGAS', 'Lower is better', '4.966979', '4.967364', '+0.000385'],
+    ['Correlation Coefficient (CC)', 'Higher is better', '0.956202', '0.956176', '−0.000026'],
+  ]}
+  note="Source: results/Matched66K_Analysis/summary.json and results/Matched66K_Analysis/analysis_report.md (generated 2026-11-16). Global SDANet leads marginally across all five aggregate metrics."
+/>
+
+<h2 id="interpretation">7. Interpretation, Limitations &amp; Lessons</h2>
+
+<LimitationPanel
+  title="Honest Interpretation of Matched Comparison"
+  tone="amber"
+  items={[
+    'No overall regional advantage demonstrated: Under matched 66K training and identical parameter count (3,086,272), Regional SADS trails Global SDANet by 0.001295 dB MPSNR and wins only 5 of 16 spatial quadrants.',
+    'Earlier apparent gains were schedule-confounded: Improvements seen in unaligned regional runs reflected continuation duration rather than regional sparsity alone.',
+    'Single-scene spatial split: All four 512×512 test tiles originate from one Chikusei scene and were inspected during development, so aggregate numbers are descriptive rather than statistically significant cross-dataset benchmarks.',
+    'Unfinished ablations: Fine-gating (16 cells) and post-hoc dynamic fusion gates yielded negligible or mixed differences compared to fixed fusion (α = 0.8), and would require multi-seed runs across independent HSI scenes (e.g., Pavia, Houston) to establish any generalizable trend.',
+  ]}
+/>
+
+**Key research lesson:** Isolating architectural modifications behind checkpoint-matched controls prevented misattributing optimization-schedule gains to `RegionalDSCA`. Preserving negative and null comparisons transparently is essential for credible empirical research.
+
+<h2 id="contributions">8. Attribution &amp; Contributions</h2>
+
+<ContributionBlock
+  entries={[
+    {
+      role: 'My Implementation',
+      detail: 'Implemented RegionalDSCA / SDANET_SADS, Fine-Gate residual gating, Chikusei spatial-split verification, matched 66K analysis scripts, and post-hoc fusion experiments.',
+    },
+    {
+      role: 'Upstream Architecture',
+      detail: 'Core SDANet architecture, DSCA global/local branches, FGSE, and FEFeedForward originate from oucailab/SDANet (IEEE GRSL 2026). Parallel diffusion baseline explores zhu-xlab/GEWDiff.',
+    },
+    {
+      role: 'Supervision',
+      detail: 'Undergraduate research conducted under the supervision of Dr. Adduru U G Sankararao (acknowledged in GEWDiff-BTP documentation).',
+    },
+    {
+      role: 'Dataset & Framework',
+      detail: 'Built on BasicSR with Chikusei airborne hyperspectral imagery prepared via SSPSR spatial-split conventions.',
+    },
+  ]}
+/>
+
+<h2 id="references">9. Source References</h2>
+
+<SourceReferences
+  refs={[
+    {
+      label: 'hemanth-sai-2203/SDANet (commit 0bb963a8)',
+      href: 'https://github.com/hemanth-sai-2203/SDANet/tree/0bb963a821fc2544f712c446fe95767a328b61bd',
+      detail: 'Primary research repository containing SADS architecture, configs, and matched 66K audit scripts.',
+    },
+    {
+      label: 'basicsr/archs/SDAnet_sads_arch.py',
+      href: 'https://github.com/hemanth-sai-2203/SDANet/blob/0bb963a821fc2544f712c446fe95767a328b61bd/basicsr/archs/SDAnet_sads_arch.py',
+      detail: 'Implementation of RegionalDSCA, Fine-Gate cell subdivision, and SDANET_SADS.',
+    },
+    {
+      label: 'results/Matched66K_Analysis/summary.json',
+      href: 'https://github.com/hemanth-sai-2203/SDANet/blob/0bb963a821fc2544f712c446fe95767a328b61bd/results/Matched66K_Analysis/summary.json',
+      detail: 'Checkpoint SHA-256 hashes, exact 66K EMA metrics, and 16-quadrant comparison statistics.',
+    },
+    {
+      label: 'results/Matched66K_Analysis/analysis_report.md',
+      href: 'https://github.com/hemanth-sai-2203/SDANet/blob/0bb963a821fc2544f712c446fe95767a328b61bd/results/Matched66K_Analysis/analysis_report.md',
+      detail: 'Per-tile and per-quadrant MSE/pixel-win audit report with interpretation guardrails.',
+    },
+    {
+      label: 'oucailab/SDANet (Upstream)',
+      href: 'https://github.com/oucailab/SDANet',
+      detail: 'Original SDANet paper repository (IEEE GRSL 2026) from which SDANet was forked.',
+    },
+    {
+      label: 'hemanth-sai-2203/GEWDiff-BTP (commit 9775042a)',
+      href: 'https://github.com/hemanth-sai-2203/GEWDiff-BTP/tree/9775042ac82f6920dcaf6295f828b61c68a7271',
+      detail: 'Parallel diffusion baseline and Classifier-Free Guidance (CFG) HSI-SR exploration.',
+    },
+  ]}
+/>

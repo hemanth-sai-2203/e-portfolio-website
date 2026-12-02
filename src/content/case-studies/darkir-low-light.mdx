@@ -1,0 +1,244 @@
+---
+slug: darkir-low-light
+section: research
+sectionLabel: Research
+title: "Task-Aware Low-Light Image Restoration: Evaluating Detection-Guided Restoration"
+subtitle: "Testing whether FPN feature-consistency supervision on DarkIR-m improves downstream object detection under severe low-light degradation."
+category: "Research · Computer Vision & Low-Light Perception"
+status: "Controlled 50K Experiment (Negative Detection Result)"
+summary: "An experimental evaluation building on the CVPR 2025 DarkIR-m restoration backbone to test if adding frozen Faster R-CNN feature-consistency loss improves downstream ExDark object detection compared to L1-only fine-tuning and original low-light images."
+seoTitle: "Task-Aware Low-Light Image Restoration (DarkIR) | Hemanth Sai Machireddy"
+seoDescription: "Controlled 50K evaluation of detection-guided DarkIR-m restoration on LOL-Blur and zero-shot ExDark object detection, showing image-quality vs downstream detection trade-offs."
+tags:
+  - PyTorch
+  - DarkIR-m
+  - Faster R-CNN
+  - LOL-Blur
+  - ExDark
+  - COCOeval
+repoUrl: https://github.com/hemanth-sai-2203/DarkIR
+upstreamUrl: https://github.com/cidautai/DarkIR
+upstreamLabel: Upstream DarkIR (CVPR 2025)
+atAGlance:
+  domain: Low-Light Image Restoration & Downstream Object Detection
+  projectType: Experimental Computer Vision Study
+  datasetOrEnv: LOL-Blur (1,800 test pairs) & ExDark (1,800 val / 2,563 test images)
+  coreMethods: DarkIR-m (32-ch), L1 loss vs L1 + 0.1 FPN cosine feature loss
+  evaluationScope: 50K transform-matched fine-tuning + zero-shot COCO Faster R-CNN eval
+  myContribution: Transform-matched task-loss experiments (finetune_darkir_transformmatched.py) & log/metric analysis
+  collaboratorsOrSupervisor: Built on cidautai/DarkIR (CVPR 2025); ExDark reconciliation includes teammate Bhanu Prakash
+toc:
+  - id: overview
+    label: Problem Context
+  - id: architecture
+    label: Baseline & Task-Aware Arm
+  - id: protocol
+    label: Datasets & Evaluation Protocol
+  - id: restoration
+    label: Restoration Results (LOL-Blur)
+  - id: detection
+    label: Detection Results (ExDark)
+  - id: limitations
+    label: Limitations & Lessons
+  - id: contributions
+    label: Attribution & Contributions
+  - id: references
+    label: Source References
+prevCaseStudy:
+  title: Hyperspectral Image Super-Resolution (SDANet)
+  href: /research/hyperspectral-sr
+  category: Research
+nextCaseStudy:
+  title: GPS-Denied Vehicle Localization
+  href: /research/gps-denied-localization
+  category: Research
+---
+
+import MetricGrid from '../../components/case-study/MetricGrid.astro';
+import MetricTable from '../../components/case-study/MetricTable.astro';
+import ArchitectureDiagram from '../../components/case-study/ArchitectureDiagram.astro';
+import LimitationPanel from '../../components/case-study/LimitationPanel.astro';
+import ContributionBlock from '../../components/case-study/ContributionBlock.astro';
+import SourceReferences from '../../components/case-study/SourceReferences.astro';
+
+<h2 id="overview">1. Problem Context</h2>
+
+Nighttime and low-light photography suffers simultaneously from low photon counts, sensor noise, and motion blur. Restoring images for human viewing—maximizing pixel fidelity (PSNR), structural similarity (SSIM), or perceptual similarity (LPIPS)—is not guaranteed to improve performance for downstream machine perception models such as object detectors.
+
+Restorers trained solely on pixel or perceptual losses can smooth high-frequency edge cues or shift contrast distributions away from what pretrained object detectors expect. This study investigated a straightforward question: **Does adding a frozen object detector's feature-consistency objective during DarkIR fine-tuning produce restored images that yield higher downstream detection accuracy?**
+
+<h2 id="architecture">2. Baseline &amp; Task-Aware Experimental Design</h2>
+
+All experiments build directly on the official **DarkIR-m** architecture (`archs/DarkIR.py`, `cidautai/DarkIR`, CVPR 2025), initialized with strict state-dict loading from the released `models/DarkIR_384.pt` checkpoint (`width = 32`, `enc_blk_nums = [1, 2, 3]`, `dec_blk_nums = [3, 1, 1]`, `dilations = [1, 4, 9]`, ~3.32M parameters).
+
+In `finetune_darkir_transformmatched.py`, two 50,000-step fine-tuning arms were started from identical `DarkIR_384.pt` weights on LOL-Blur training pairs (`batch_size = 2`, `crop_size = 256`, `lr = 1e-5`, cosine decay, `seed = 2026`):
+
+1. **V2 Control (50K):** Trained strictly with `L₁` pixel restoration loss against sharp reference frames.
+2. **V2 Task-Aware (50K):** Trained with `L₁ + 0.1 × L_feat`, where `L_feat` passes both the restored image and sharp reference through the exact inference `detector.transform` (resize/normalize) and frozen ResNet-50 FPN backbone of a COCO-pretrained Faster R-CNN, minimizing mean `1 − cosine_similarity` across all FPN levels.
+
+<ArchitectureDiagram
+  title="Task-Aware Transform-Matched Training Pipeline"
+  badge="DarkIR-m (3.32M Params)"
+  caption="Control optimizes L1 restoration only; Task-Aware adds weighted (0.1) normalized cosine consistency over frozen Faster R-CNN ResNet-50 FPN features using inference-matched image transforms."
+>
+  <svg viewBox="0 0 680 185" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full min-w-[520px]" role="img" aria-label="DarkIR-m restoration pipeline branching to L1 pixel loss and frozen Faster R-CNN FPN cosine feature loss">
+    <rect x="8" y="54" width="114" height="64" rx="8" fill="#181C24" stroke="#272E3B" stroke-width="1.4" />
+    <text x="65" y="82" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="600">Low-Light Input</text>
+    <text x="65" y="100" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="9.5">256×256 crop</text>
+
+    <path d="M122 86 H152" stroke="#64728A" stroke-width="1.5" />
+    <polygon points="152,82 160,86 152,90" fill="#64728A" />
+
+    <rect x="162" y="48" width="136" height="76" rx="8" fill="#181C24" stroke="#E5A446" stroke-width="1.4" />
+    <text x="230" y="76" text-anchor="middle" fill="#E5A446" font-family="JetBrains Mono Variable, monospace" font-size="11" font-weight="600">DarkIR-m</text>
+    <text x="230" y="95" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9.5">DarkIR_384.pt init</text>
+    <text x="230" y="111" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="9">50,000 steps</text>
+
+    <path d="M298 68 H350" stroke="#64728A" stroke-width="1.4" />
+    <path d="M298 104 H324 V134 H350" stroke="#5CC8B2" stroke-width="1.4" />
+
+    <rect x="352" y="34" width="152" height="58" rx="8" fill="#181C24" stroke="#272E3B" stroke-width="1.4" />
+    <text x="428" y="58" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="600">L₁ Pixel Loss</text>
+    <text x="428" y="76" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="9.5">Control &amp; Task arms</text>
+
+    <rect x="352" y="106" width="152" height="62" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.4" />
+    <text x="428" y="130" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="600">0.1 × FPN Feature Loss</text>
+    <text x="428" y="148" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">Frozen R-CNN (Task arm)</text>
+
+    <path d="M504 63 H534 V98 H548" stroke="#64728A" stroke-width="1.4" />
+    <path d="M504 137 H534 V104 H548" stroke="#5CC8B2" stroke-width="1.4" />
+
+    <rect x="550" y="66" width="122" height="68" rx="8" fill="#1F2430" stroke="#64728A" stroke-width="1.3" />
+    <text x="611" y="94" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="600">Zero-Shot Eval</text>
+    <text x="611" y="112" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">LOL-Blur + ExDark</text>
+  </svg>
+</ArchitectureDiagram>
+
+<h2 id="protocol">3. Datasets &amp; Evaluation Protocol</h2>
+
+- **Restoration evaluation (`lolblur_final_comparison_2026-11-10.md`):** Evaluated on **1,800 LOL-Blur test pairs** using PSNR (↑), SSIM (↑), and LPIPS (↓). Importantly, the report notes that LOL-Blur test data was reused across earlier exploratory iterations, so it is not an untouched blind holdout.
+- **Downstream detection evaluation (`evaluate_v2_independent_coco_detector.py` &amp; `exdark_test_cocoeval_50000.json`):** Evaluated zero-shot using a frozen torchvision **Faster R-CNN ResNet-50 FPN** pretrained on COCO (`score_threshold = 0.001`, `max_side = 1280` on test, `pycocotools` COCOeval across 12 mapped ExDark classes) on both:
+  - **ExDark Official Validation:** 1,800 images
+  - **ExDark Independent Test:** 2,563 images and 7,117 ground-truth bounding boxes
+- **Note on earlier 5K ExDark-teacher pilot:** An earlier 5,000-step pilot (`balanced_v2_5k_validation`) supervised DarkIR using an ExDark-trained teacher (`models/exdark_teacher_v2/best.pt`). The conclusive 50K transform-matched experiment (`final_experiment_summary_2026-11-10.md`) supersedes that pilot with zero-shot independent detector evaluation across both ExDark validation and test splits.
+
+<h2 id="restoration">4. Image Restoration Results (LOL-Blur)</h2>
+
+<MetricTable
+  caption="LOL-Blur restoration comparison across 1,800 paired test images (50K transform-matched experiment)"
+  columns={[
+    'Model',
+    { header: 'PSNR (↑)', align: 'right' },
+    { header: 'SSIM (↑)', align: 'right' },
+    { header: 'LPIPS (↓)', align: 'right' },
+    'Primary Strength',
+  ]}
+  rows={[
+    ['Pretrained DarkIR-m', '27.00247', '0.882912', '0.162013', 'Highest SSIM'],
+    ['V2 Control (50K, L₁ only)', '27.04574', '0.881172', '0.166424', 'Highest PSNR'],
+    ['V2 Task-Aware (50K, L₁ + 0.1 FPN)', '26.97898', '0.878231', '0.158774', 'Lowest LPIPS'],
+  ]}
+  note="Source: results/final_experiment_summary_2026-11-10.md and results/lolblur_final_comparison_2026-11-10.md. No single variant dominates all three image-quality metrics."
+/>
+
+<h2 id="detection">5. Downstream Object Detection Results (ExDark)</h2>
+
+<MetricGrid
+  columns={4}
+  metrics={[
+    { label: 'Original Low-Light (Test)', value: '0.5836 mAP50', scope: '0.2795 mAP50:95 · 2,563 ExDark test imgs', direction: '↑ higher', source: 'exdark_test_cocoeval_50000.json', tone: 'jade' },
+    { label: 'Pretrained DarkIR (Test)', value: '0.5355 mAP50', scope: '0.2497 mAP50:95 (−0.0298 vs raw)', direction: '↑ higher', source: 'exdark_test_cocoeval_50000.json', tone: 'neutral' },
+    { label: 'V2 Control 50K (Test)', value: '0.5361 mAP50', scope: '0.2505 mAP50:95 (−0.0290 vs raw)', direction: '↑ higher', source: 'exdark_test_cocoeval_50000.json', tone: 'neutral' },
+    { label: 'V2 Task-Aware 50K (Test)', value: '0.5341 mAP50', scope: '0.2494 mAP50:95 (−0.0301 vs raw)', direction: '↑ higher', source: 'exdark_test_cocoeval_50000.json', tone: 'amber' },
+  ]}
+/>
+
+<MetricTable
+  caption="Zero-shot COCO Faster R-CNN evaluation across ExDark validation (1,800 images) and test (2,563 images / 7,117 boxes)"
+  columns={[
+    'Input Condition',
+    { header: 'Val mAP50', align: 'right' },
+    { header: 'Val mAP50:95', align: 'right' },
+    { header: 'Test mAP50', align: 'right' },
+    { header: 'Test mAP50:95', align: 'right' },
+    { header: 'Test mAP75', align: 'right' },
+  ]}
+  rows={[
+    ['Original Low-Light (Unrestored)', '0.5873', '0.2795', '0.5836', '0.2795', '0.2308'],
+    ['Pretrained DarkIR-m', '0.5510', '0.2628', '0.5355', '0.2497', '0.1986'],
+    ['V2 Control (50K)', '0.5531', '0.2637', '0.5361', '0.2505', '0.2012'],
+    ['V2 Task-Aware (50K)', '0.5517', '0.2623', '0.5341', '0.2494', '0.1990'],
+  ]}
+  highlightRowIndex={0}
+  note="Source: results/final_experiment_summary_2026-11-10.md and results/exdark_test_cocoeval_50000.json. Restored images—including the task-aware arm—scored lower than raw unrestored low-light inputs on zero-shot COCO detection."
+/>
+
+<h2 id="limitations">6. Critical Limitations &amp; Research Lessons</h2>
+
+<LimitationPanel
+  title="Negative Result & Implementation Scope Disclosures"
+  tone="amber"
+  items={[
+    'Detection hypothesis not supported: Original unrestored low-light images outperformed Pretrained DarkIR, V2 Control, and V2 Task-Aware across every COCOeval mAP threshold on both ExDark validation and ExDark test.',
+    'Lower LPIPS did not translate to detection gains: While Task-Aware 50K achieved the lowest LPIPS on LOL-Blur (0.158774), its ExDark test mAP50:95 (0.2494) trailed V2 Control (0.2505) and Original Low-Light (0.2795).',
+    'Adaptive feature modulation not implemented: The initial research proposal envisioned detector-conditioned feature adaptation inside DarkIR blocks; the completed experiment implemented only the frozen FPN cosine loss objective.',
+    'Zero-shot vs domain-adapted detector: ExDark evaluation used a frozen COCO-pretrained detector zero-shot rather than an ExDark-trained detector, and LOL-Blur test pairs were reused across iterative experiments rather than kept as a blind holdout.',
+  ]}
+/>
+
+**What the experiments taught:** Improving perceptual smoothness (`LPIPS`) can alter edge statistics and illumination textures in ways that hurt an off-the-shelf detector trained on natural-contrast data. Aligning restoration and perception likely requires joint detector fine-tuning or domain-matched synthetic degradation rather than an external cosine feature penalty alone.
+
+<h2 id="contributions">7. Attribution &amp; Contributions</h2>
+
+<ContributionBlock
+  entries={[
+    {
+      role: 'My Implementation',
+      detail: 'Implemented and ran transform-matched fine-tuning scripts (finetune_darkir_transformmatched.py), 50K control/task runs, and analysis of restoration vs detection trade-offs.',
+    },
+    {
+      role: 'Upstream Architecture & Weights',
+      detail: 'DarkIR architecture, training/inference scaffolding, and DarkIR_384.pt pretrained weights are the work of cidautai/DarkIR (Feijoo et al., CVPR 2025).',
+    },
+    {
+      role: 'Team & Evaluation Support',
+      detail: 'Repository includes collaborative ExDark reconciliation scripts (noted for teammate Bhanu Prakash in analyze_balanced_v2_5k_fixed.py) alongside zero-shot COCO evaluation.',
+    },
+    {
+      role: 'External Datasets',
+      detail: 'Evaluated on public LOL-Blur and ExDark low-light benchmarks using torchvision COCO-pretrained Faster R-CNN ResNet-50 FPN.',
+    },
+  ]}
+/>
+
+<h2 id="references">8. Source References</h2>
+
+<SourceReferences
+  refs={[
+    {
+      label: 'hemanth-sai-2203/DarkIR (commit 6b443775)',
+      href: 'https://github.com/hemanth-sai-2203/DarkIR/tree/6b443775e80ba161cd05d4f1de21d4b4c3e591a0',
+      detail: 'Forked research repository containing task-aware training, ExDark evaluators, and logs.',
+    },
+    {
+      label: 'finetune_darkir_transformmatched.py',
+      href: 'https://github.com/hemanth-sai-2203/DarkIR/blob/6b443775e80ba161cd05d4f1de21d4b4c3e591a0/finetune_darkir_transformmatched.py',
+      detail: '50K matched control and FPN cosine feature-consistency fine-tuning script.',
+    },
+    {
+      label: 'results/final_experiment_summary_2026-11-10.md',
+      href: 'https://github.com/hemanth-sai-2203/DarkIR/blob/6b443775e80ba161cd05d4f1de21d4b4c3e591a0/results/final_experiment_summary_2026-11-10.md',
+      detail: 'Consolidated LOL-Blur, ExDark validation, and ExDark test summary report.',
+    },
+    {
+      label: 'results/exdark_test_cocoeval_50000.json',
+      href: 'https://github.com/hemanth-sai-2203/DarkIR/blob/6b443775e80ba161cd05d4f1de21d4b4c3e591a0/results/exdark_test_cocoeval_50000.json',
+      detail: 'Raw COCOeval test metrics across 2,563 ExDark test images and 7,117 boxes.',
+    },
+    {
+      label: 'cidautai/DarkIR (Upstream CVPR 2025)',
+      href: 'https://github.com/cidautai/DarkIR',
+      detail: 'Original DarkIR paper repository and pretrained checkpoint source.',
+    },
+  ]}
+/>

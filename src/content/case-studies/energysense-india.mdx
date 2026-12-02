@@ -1,0 +1,341 @@
+---
+slug: energysense-india
+section: projects
+sectionLabel: Projects
+title: "EnergySense India — Grid Intelligence & 7-Day Load Forecasting"
+subtitle: "Zero-dependency Python 3.12 stdlib analytics server, SQLite data warehouse, and chronologically audited Ridge + Seasonal-Naive grid forecasting."
+category: "Engineering · Time-Series Forecasting & Data Infrastructure"
+status: "Deployed Platform & Audited Evaluation"
+summary: "A national power-grid analytics and multi-horizon forecasting platform built on a normalized 2013–2024 SQLite warehouse and zero-dependency Python 3.12 stdlib serving stack, achieving 1.45%–1.46% day-ahead energy MAPE with complete chronological holdout auditing."
+seoTitle: "EnergySense India — Case Study | Hemanth Sai Machireddy"
+seoDescription: "Engineering case study for EnergySense India: Python 3.12 stdlib serving architecture, read-only SQL explorer, 2013-2024 chronological train/val/holdout split, and full reconciliation of 1.45% vs 1.46% day-ahead MAPE."
+tags:
+  - Python 3.12
+  - SQLite
+  - Ridge Regression
+  - HTML5 Canvas
+  - Time-Series
+  - Zero-Dependency Serving
+repoUrl: https://github.com/hemanth-sai-2203/energySense
+liveDemoUrl: https://energysense-india.onrender.com/
+atAGlance:
+  domain: Grid Analytics, Time-Series Forecasting & Lightweight Data Systems
+  projectType: Solo Deployed End-to-End Analytics Platform
+  datasetOrEnv: Indian National Power Grid POSOCO / Grid-India Daily Reports (2013–2024; 483 holdout rows)
+  coreMethods: StandardScaler + Direct Ridge Regression (alpha=0.01), Lag/Calendar Feature Pipeline, Horizon-7 Seasonal-Naive Switch
+  evaluationScope: Chronological Train (2013–2021) / Val (2022) / Holdout (2023-01-01 to 2024-04-28) across Rolling H=1 (N=477) & Origin 7-Day (N=442)
+  myContribution: Built data ingestion, SQLite warehouse, pure-stdlib Python HTTP/inference server, Canvas visualization UI, and v2.1.0-audited benchmark protocol
+toc:
+  - id: overview
+    label: Problem & Operational Scope
+  - id: architecture
+    label: Zero-Dependency System & SQL Guard
+  - id: split-protocol
+    label: Chronological Validation Timeline
+  - id: reconciliation
+    label: Evaluation & Metric Reconciliation
+  - id: horizon-policy
+    label: Multi-Horizon Forecast Decay & Policy
+  - id: validation
+    label: Test Verification Scope
+  - id: limitations
+    label: Honest Limitations & Lessons
+  - id: contributions
+    label: Attribution & Contributions
+  - id: references
+    label: Source References
+prevCaseStudy:
+  title: AP Government Public Finance Intelligence Platform
+  href: /projects/ap-gov-finance-intel
+  category: Engineering
+nextCaseStudy:
+  title: Telugu NLP Document Writer Assistant
+  href: /projects/telugu-nlp-assistant
+  category: Engineering
+---
+
+import MetricGrid from '../../components/case-study/MetricGrid.astro';
+import MetricTable from '../../components/case-study/MetricTable.astro';
+import ArchitectureDiagram from '../../components/case-study/ArchitectureDiagram.astro';
+import LimitationPanel from '../../components/case-study/LimitationPanel.astro';
+import ContributionBlock from '../../components/case-study/ContributionBlock.astro';
+import SourceReferences from '../../components/case-study/SourceReferences.astro';
+
+<h2 id="overview">1. Problem &amp; Operational Scope</h2>
+
+Operational load data for India's regional grids (Northern, Western, Southern, Eastern, and North-Eastern) and fuel-mix generation reports are published across fragmented daily POSOCO / Grid-India releases. Analysts and researchers frequently spend more time normalizing missing dates, regional schemas, and unit inconsistencies than inspecting grid stress, thermal/renewable shifts, or short-horizon demand patterns.
+
+**EnergySense India** consolidates 2013–2024 daily grid data into a single normalized SQLite warehouse (`data/clean/energysense.db`) paired with a fast interactive HTML5 Canvas explorer and an audited 7-day national Energy &amp; Peak Demand forecaster deployed live on Render.
+
+<MetricGrid
+  columns={4}
+  metrics={[
+    {
+      label: 'Rolling H=1 Energy MAPE',
+      value: '1.46%',
+      scope: '1.4563% across N=477 valid holdout dates (MAE 63.54 MU)',
+      baseline: '-29.48% vs Persistence (90.09 MU)',
+      tone: 'jade',
+    },
+    {
+      label: 'Origin-Aligned D+1 MAPE',
+      value: '1.45%',
+      scope: '1.4532% across N=442 common 7-day origins (MAE 63.36 MU)',
+      baseline: '+29.10% vs Persistence (89.36 MU)',
+      tone: 'jade',
+    },
+    {
+      label: 'Day-1 Peak Met MAPE',
+      value: '1.58%',
+      scope: 'Direct Ridge on 477 rolling holdout dates (MAE 3,384.48 MW)',
+      baseline: 'vs Seasonal-Naive & Persistence',
+      tone: 'neutral',
+    },
+    {
+      label: 'Serving Dependencies',
+      value: '0 External',
+      scope: 'Pure Python 3.12 stdlib runtime in server.py & forecast_service.py',
+      baseline: 'Cold start <13s on Render HTTP 200',
+      tone: 'amber',
+    },
+  ]}
+/>
+
+<h2 id="architecture">2. Zero-Dependency Serving Stack &amp; Read-Only SQL Guard</h2>
+
+Although `requirements.txt` lists `pandas`, `numpy`, and `scikit-learn` for offline model training and auditing (`scripts/train_forecast_models.py`), the **production container (`Dockerfile`, `server.py`, and `scripts/forecast_service.py`) runs purely on Python 3.12's standard library**. Model weights and scaling statistics exported at training time are executed by pure-Python `run_ridge_inference()` dot products directly against SQLite queries—eliminating heavy container images and cold-start library bloat.
+
+On the frontend, `public/app.js` (72.9 KB) renders multi-panel time-series zoom, regional comparisons, and forecast overlays via native HTML5 `<canvas>` without external charting frameworks.
+
+<ArchitectureDiagram
+  title="SQLite Warehouse, Pure-Stdlib Server &amp; Read-Only SQL Execution Guard"
+  badge="server.py + forecast_service.py"
+  caption="End-to-end runtime architecture: offline scikit-learn training exports Ridge weights used by pure Python stdlib inference at request time, while /api/sql enforces strict read-only query sanitization."
+>
+  <svg viewBox="0 0 820 290" width="100%" role="img" aria-label="EnergySense India runtime architecture showing SQLite database, Python 3.12 stdlib HTTP server, pure Python run_ridge_inference engine, read-only SQL query guard, and HTML5 Canvas frontend">
+    <defs>
+      <marker id="es-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1ACBE" />
+      </marker>
+    </defs>
+
+    <rect x="20" y="90" width="170" height="105" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.5" />
+    <text x="105" y="116" text-anchor="middle" fill="#5CC8B2" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">SQLite Warehouse</text>
+    <text x="105" y="135" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">energysense.db</text>
+    <text x="105" y="154" text-anchor="middle" fill="#F2F4F8" font-family="Inter, sans-serif" font-size="10.5">2013–2024 Daily Grid</text>
+    <text x="105" y="170" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Regional loads, energy met,</text>
+    <text x="105" y="184" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">peak demand &amp; generation</text>
+
+    <rect x="230" y="25" width="215" height="105" rx="8" fill="#13161D" stroke="#64728A" stroke-width="1.5" />
+    <text x="337" y="50" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Python 3.12 Stdlib API</text>
+    <text x="337" y="68" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono, monospace" font-size="10">server.py + forecast_service.py</text>
+    <text x="337" y="88" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">run_ridge_inference()</text>
+    <text x="337" y="105" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Day 1–5 Ridge · Day 6 parity</text>
+    <text x="337" y="119" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Day 7 Seasonal-Naive switch</text>
+
+    <rect x="230" y="155" width="215" height="105" rx="8" fill="#13161D" stroke="#E5A446" stroke-width="1.5" />
+    <text x="337" y="180" text-anchor="middle" fill="#E5A446" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">/api/sql Read-Only Guard</text>
+    <text x="337" y="198" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">server.py L198–L214</text>
+    <text x="337" y="217" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono, monospace" font-size="9.5">Requires startswith("SELECT")</text>
+    <text x="337" y="233" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono, monospace" font-size="9.5">Blocks DROP/DELETE/ALTER/PRAGMA</text>
+    <text x="337" y="249" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9.5">Enforces max limit = 200 rows</text>
+
+    <rect x="495" y="75" width="295" height="135" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
+    <text x="642" y="103" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="600">HTML5 Canvas Analytics UI</text>
+    <text x="642" y="122" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">public/app.js (72.9 KB) · Zero Frameworks</text>
+    <text x="642" y="144" text-anchor="middle" fill="#5CC8B2" font-family="Inter, sans-serif" font-size="10.5">• Regional load &amp; source-mix explorer</text>
+    <text x="642" y="162" text-anchor="middle" fill="#5CC8B2" font-family="Inter, sans-serif" font-size="10.5">• Interactive 7-day forecast band overlay</text>
+    <text x="642" y="180" text-anchor="middle" fill="#5CC8B2" font-family="Inter, sans-serif" font-size="10.5">• Live sandboxed SQL worksheet</text>
+    <text x="642" y="198" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Deployed: energysense-india.onrender.com</text>
+
+    <path d="M 190 120 L 210 120 L 210 77 L 228 77" fill="none" stroke="#5CC8B2" stroke-width="1.5" marker-end="url(#es-arrow)" />
+    <path d="M 190 165 L 210 165 L 210 207 L 228 207" fill="none" stroke="#E5A446" stroke-width="1.5" marker-end="url(#es-arrow)" />
+    <path d="M 445 77 L 470 77 L 470 122 L 493 122" fill="none" stroke="#A1ACBE" stroke-width="1.5" marker-end="url(#es-arrow)" />
+    <path d="M 445 207 L 470 207 L 470 165 L 493 165" fill="none" stroke="#E5A446" stroke-width="1.5" marker-end="url(#es-arrow)" />
+  </svg>
+</ArchitectureDiagram>
+
+In `server.py` (lines 198–214), user-submitted analytical queries sent to `/api/sql` pass through a strict server-side gate before touching SQLite: only queries beginning with `SELECT` (case-insensitive after trimming) are permitted, mutating or schema-altering statements (`DROP`, `DELETE`, `UPDATE`, `INSERT`, `ALTER`, `CREATE`, `ATTACH`, `DETACH`, `PRAGMA`) are explicitly rejected, and responses are capped at `limit=200`.
+
+<h2 id="split-protocol">3. Chronological Validation &amp; Anti-Leakage Timeline</h2>
+
+A recurring pitfall in grid-load papers is random K-fold shuffling across contiguous time-series, which leaks neighboring-day weather and seasonal regimes from future dates into training folds. Pipeline `2.1.0-audited` (`data/clean/forecast_evaluation_results.json`) enforces a strict forward chronological partition with zero overlap.
+
+<ArchitectureDiagram
+  title="Chronological Train / Validation / Locked Holdout Timeline"
+  badge="pipeline_version: 2.1.0-audited"
+  caption="Strict temporal separation prevents future-regime leakage. Hyperparameter selection occurred solely on 2022 before evaluating the locked 2023–2024 holdout window."
+>
+  <svg viewBox="0 0 820 155" width="100%" role="img" aria-label="Chronological split timeline: 2013 to 2021 Training, 2022 Validation with 338 complete dates for Ridge alpha=0.01 selection, and 2023-01-01 to 2024-04-28 Locked Holdout with 483 rows">
+    <rect x="20" y="25" width="330" height="95" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
+    <text x="185" y="50" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">TRAIN WINDOW (2013 – 2021)</text>
+    <text x="185" y="70" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">Fit StandardScaler &amp; Direct Ridge Models</text>
+    <text x="185" y="88" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Lag-1/2/3/7/14/28, rolling means/stds,</text>
+    <text x="185" y="103" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">YoY trend &amp; cyclical calendar encodings</text>
+
+    <rect x="370" y="25" width="195" height="95" rx="8" fill="#13161D" stroke="#E5A446" stroke-width="1.5" />
+    <text x="467" y="50" text-anchor="middle" fill="#E5A446" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">VALIDATION (2022)</text>
+    <text x="467" y="70" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">N = 338 complete dates</text>
+    <text x="467" y="88" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono, monospace" font-size="10">Ridge alpha=0.01: 54.56 MU</text>
+    <text x="467" y="103" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">vs 83.52 MU Persistence (+34.7%)</text>
+
+    <rect x="585" y="25" width="215" height="95" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.5" />
+    <text x="692" y="50" text-anchor="middle" fill="#5CC8B2" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">HOLDOUT (2023 – 2024)</text>
+    <text x="692" y="70" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">2023-01-01 to 2024-04-28</text>
+    <text x="692" y="88" text-anchor="middle" fill="#F2F4F8" font-family="Inter, sans-serif" font-size="10">483 rows (2023-03-30 missing)</text>
+    <text x="692" y="103" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">N=477 H=1 | N=442 7-day origins</text>
+  </svg>
+</ArchitectureDiagram>
+
+Notice one concrete data-quality detail preserved verbatim in the audit: the holdout calendar spans 484 days (`2023-01-01` through `2024-04-28`), yet contains **483 database rows** because `2023-03-30` is absent from upstream source reporting. Rather than forward-filling and scoring a fabricated ground-truth row, both evaluation protocols omit affected lag windows cleanly.
+
+<h2 id="reconciliation">4. Evaluation &amp; Reconciliation of 1.45% vs 1.46% Day-Ahead MAPE</h2>
+
+Because the repository contains both single-step rolling metrics (`1.46%`) and multi-horizon common-origin metrics (`1.45%`), reconciling the exact sample denominators (`N=477` vs `N=442`) resolves any apparent discrepancy:
+
+- **Protocol 1 — Rolling Day-Ahead (`H=1`, `N=477` target dates):** Excludes the 6 dates impacted by missing lag dependencies around `2023-03-30`. Ridge Energy MAE is **63.54 MU** (RMSE **84.93 MU**, MAPE **1.4563%** — rounded to **1.46%**), cutting MAE by **29.48%** against Persistence (`90.09 MU`) and **65.00%** against 7-day Seasonal-Naive (`181.52 MU`). Peak demand MAE reaches **3,384.48 MW** (`1.58%` MAPE).
+- **Protocol 2 — Origin-Aligned 7-Day Cohort (`N=442` common forecast origins from `2023-01-01` to `2024-04-21`):** Evaluates every horizon `h ∈ {1..7}` over the exact same origin set. At `h=1` (Day +1), Ridge Energy MAE is **63.36 MU** (MAPE **1.4532%** — rounded to **1.45%**), delivering a **+29.10%** MAE improvement over Origin Persistence (`89.36 MU`) and **+64.19%** over Seasonal-Naive (`176.91 MU`).
+
+<MetricTable
+  caption="Holdout performance reconciliation across Protocol 1 (H=1 rolling) and Protocol 2 (common 7-day origins)"
+  columns={[
+    { header: 'Protocol & Model', align: 'left' },
+    { header: 'Sample Size', align: 'right' },
+    { header: 'Energy MAE', align: 'right' },
+    { header: 'Energy RMSE', align: 'right' },
+    { header: 'Energy MAPE', align: 'right' },
+    { header: 'vs Baseline', align: 'right' },
+  ]}
+  highlightRowIndex={0}
+  rows={[
+    [
+      'Protocol 1 · Direct Ridge (H=1 rolling)',
+      'N = 477 dates',
+      '63.54 MU',
+      '84.93 MU',
+      '1.4563% (1.46%)',
+      '-29.48% vs Persist',
+    ],
+    [
+      'Protocol 1 · Persistence Baseline (H=1)',
+      'N = 477 dates',
+      '90.09 MU',
+      '119.34 MU',
+      '2.07%',
+      'Baseline',
+    ],
+    [
+      'Protocol 1 · Seasonal-Naive 7d (H=1)',
+      'N = 477 dates',
+      '181.52 MU',
+      '—',
+      '4.18%',
+      'Weekly anchor',
+    ],
+    [
+      'Protocol 2 · Direct Ridge (Day +1 origin cohort)',
+      'N = 442 origins',
+      '63.36 MU',
+      '85.15 MU',
+      '1.4532% (1.45%)',
+      '+29.10% vs Persist',
+    ],
+    [
+      'Protocol 2 · Origin Persistence (Day +1)',
+      'N = 442 origins',
+      '89.36 MU',
+      '—',
+      '—',
+      '+64.19% SN gain',
+    ],
+  ]}
+  note="Source: data/clean/forecast_evaluation_results.json (pipeline_version 2.1.0-audited) and docs/evaluation_protocol_audit.md at commit 38676db0."
+/>
+
+<h2 id="horizon-policy">5. Multi-Horizon Error Decay &amp; Day-7 Serving Policy</h2>
+
+Tracking MAE from Day +1 through Day +7 across the 442 common origins exposed a clear operational threshold: linear autoregressive and calendar features strongly dominate short horizons, gradually converge with weekly seasonal baselines by Day 6, and slightly **underperform** pure 7-day Seasonal-Naive by Day 7 (`182.25 MU` vs `176.27 MU`). Rather than shipping linear extrapolation past its validity point, production serving enforces a transparent horizon-switching policy.
+
+<MetricTable
+  caption="Origin-aligned 7-day horizon progression (N=442 common origins, Energy Met in MU)"
+  columns={[
+    { header: 'Horizon', align: 'left' },
+    { header: 'Direct Ridge MAE', align: 'right' },
+    { header: 'Ridge MAPE', align: 'right' },
+    { header: 'Seasonal-Naive MAE', align: 'right' },
+    { header: 'SN MAPE', align: 'right' },
+    { header: 'Deployed Production Policy', align: 'left' },
+  ]}
+  highlightRowIndex={6}
+  rows={[
+    ['Day +1', '63.36 MU', '1.45%', '176.91 MU', '—', 'Direct Ridge (alpha = 0.01)'],
+    ['Day +2', '97.70 MU', '2.24%', '176.84 MU', '—', 'Direct Ridge'],
+    ['Day +3', '126.13 MU', '2.90%', '176.72 MU', '—', 'Direct Ridge'],
+    ['Day +4', '149.49 MU', '3.45%', '176.64 MU', '—', 'Direct Ridge'],
+    ['Day +5', '165.47 MU', '3.83%', '176.61 MU', '—', 'Direct Ridge'],
+    ['Day +6', '175.22 MU', '4.04%', '176.49 MU', '—', 'Near Parity — Direct Ridge'],
+    ['Day +7', '182.25 MU', '4.13%', '176.27 MU', '4.07%', 'Switch → Seasonal-Naive (-3.39% MAE)'],
+  ]}
+  note="Direct Ridge excels across Horizons 1–5; at Horizon 7, same-weekday Seasonal-Naive reduces MAE by 3.39% over linear extrapolation and is selected cleanly in serving."
+/>
+
+<h2 id="validation">6. Test Verification Scope</h2>
+
+- **Core Model &amp; Inference Test Suite:** `docs/model_evaluation_report.md` documents **24 core unit tests passing in 0.57 s**, covering pure-Python `run_ridge_inference()` parity against offline scikit-learn predictions, SQLite schema queries, and `/api/sql` read-only sanitization.
+- **Repository CI Badge Scope:** The repository README reports **46 CI tests passing** across its full automated workflow. Both counts are cited verbatim rather than conflating unit-test runs with full workflow jobs.
+- **Live Endpoint Reachability:** Verified HTTP 200 on `https://energysense-india.onrender.com/` during deployment QA (`12.5 s` warm response).
+
+<h2 id="limitations">7. Honest Limitations &amp; Key Lessons</h2>
+
+<LimitationPanel
+  title="Known Constraints &amp; Modeling Takeaways"
+  tone="amber"
+  items={[
+    'No exogenous weather inputs: Without temperature, humidity, or monsoon anomaly feeds, linear lag models lose skill beyond Day +5 and cannot outperform weekly Seasonal-Naive at Day +7.',
+    'Single missing upstream date: 2023-03-30 is absent from source reports (483 rows across a 484-day holdout span), reducing contiguous H=1 evaluations from 483 to 477 dates.',
+    'Daily granularity only: The warehouse models national and regional daily Energy Met (MU) and Peak Met (MW) totals rather than 15-minute intraday dispatch blocks.',
+    'Key lesson: Benchmarking honestly against strong seasonal baselines revealed the exact Day-7 crossover where simpler domain periodicity beats parametric regression—turning a failure mode into an explicit serving rule.',
+  ]}
+/>
+
+<h2 id="contributions">8. Attribution &amp; My Role</h2>
+
+<ContributionBlock
+  entries={[
+    {
+      role: 'Solo End-to-End Engineering',
+      detail: 'Built the ingestion normalizer, SQLite warehouse (2013–2024), zero-dependency Python 3.12 stdlib HTTP & inference server, read-only SQL explorer, and 72.9 KB Canvas frontend.',
+    },
+    {
+      role: 'Forecast Auditing (v2.1.0-audited)',
+      detail: 'Implemented the leakage-free chronological Train/Val/Holdout benchmark, reconciled rolling vs common-origin MAPE metrics, and designed the Day-7 Seasonal-Naive production cutoff.',
+    },
+  ]}
+/>
+
+<h2 id="references">9. Source References &amp; Commit Pinning</h2>
+
+<SourceReferences
+  refs={[
+    {
+      label: 'GitHub Repository — master (38676db0)',
+      href: 'https://github.com/hemanth-sai-2203/energySense/tree/38676db0fee35e453b11afb9533f013d5b674dfe',
+      detail: 'Pure Python 3.12 stdlib server, SQLite scripts, and frontend Canvas app',
+    },
+    {
+      label: 'Live Render Deployment',
+      href: 'https://energysense-india.onrender.com/',
+      detail: 'Interactive dashboard, regional energy mix charts, 7-day forecaster & read-only SQL explorer',
+    },
+    {
+      label: 'Audited Holdout Evaluation JSON (v2.1.0-audited)',
+      href: 'https://github.com/hemanth-sai-2203/energySense/blob/38676db0fee35e453b11afb9533f013d5b674dfe/data/clean/forecast_evaluation_results.json',
+      detail: 'Exact N=477 H=1 and N=442 7-day MAE, RMSE, MAPE, and baseline arrays',
+    },
+    {
+      label: 'Evaluation Protocol Audit Documentation',
+      href: 'https://github.com/hemanth-sai-2203/energySense/blob/38676db0fee35e453b11afb9533f013d5b674dfe/docs/evaluation_protocol_audit.md',
+      detail: 'Full reconciliation of sample sizes, missing 2023-03-30 date, and Day-7 switch',
+    },
+  ]}
+/>

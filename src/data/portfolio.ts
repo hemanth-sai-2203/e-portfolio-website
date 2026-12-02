@@ -50,7 +50,7 @@ export const RESEARCH_SPOTLIGHT = {
     'Investigates whether 2×2 quadrant-partitioned dynamic sparse channel attention (RegionalDSCA / SDANET_SADS) improves Chikusei ×4 hyperspectral super-resolution over the global SDANet baseline. Evaluated under strict checkpoint-matched 66K EMA controls (3.09M parameters) alongside post-hoc regional fusion experiments. Rather than claiming an artificial headline gain, the contribution focuses on controlled spatial-spectral evaluation and honest comparison against matched baselines.',
   attribution: 'Built on the oucailab/SDANet (IEEE GRSL 2026) codebase; experiments in research-sads and matched-66K analysis.',
   caseStudySlug: '/research/hyperspectral-sr',
-  caseStudyAvailable: false,
+  caseStudyAvailable: true,
   githubUrl: 'https://github.com/hemanth-sai-2203/SDANet',
   metrics: [
     { label: 'Global SDANet (66K EMA)', value: '40.314650 dB MPSNR', tone: 'neutral' as const },
@@ -67,13 +67,13 @@ export const FEATURED_ENGINEERING_PROJECTS: FeaturedProject[] = [
     title: 'AP Government Public Finance Intelligence Platform',
     category: 'Evidence-Grounded Hybrid RAG + SQL',
     summary:
-      'Unifies 590 official Andhra Pradesh Finance publications (2011–2027) so analysts can query multi-year budget allocations and policy texts with source-page citations. An intent router directs queries across deterministic PostgreSQL lookups and Weaviate hybrid search (768-dim BGE dense vectors + BM25) before Gemini synthesis.',
-    highlightMetric: '590 Publications · 15+ Fiscal Years · Live on Render',
-    tags: ['FastAPI', 'Weaviate', 'PostgreSQL', 'Gemini API', 'Streamlit'],
+      'Queries multi-year Andhra Pradesh Finance publications and budget allocations with source-page citations across 65,653 Weaviate hybrid vectors and deterministic PostgreSQL SQL guards that prevent macro/department double-counting. FastAPI routes queries deterministically across SQL and hybrid search with automatic PostgreSQL fallback before Gemini synthesis.',
+    highlightMetric: '65,653 Vectors · 100% Hit@5 · Live on Render',
+    tags: ['FastAPI', 'Weaviate', 'PostgreSQL', 'Gemini API', 'Hybrid RAG'],
     githubUrl: 'https://github.com/hemanth-sai-2203/ap-gov-finance-intel',
     liveDemoUrl: 'https://ap-gov-finance-intel.onrender.com',
     caseStudySlug: '/projects/ap-gov-finance-intel',
-    caseStudyAvailable: false,
+    caseStudyAvailable: true,
     isLead: true,
   },
   {
@@ -81,26 +81,26 @@ export const FEATURED_ENGINEERING_PROJECTS: FeaturedProject[] = [
     title: 'EnergySense India',
     category: 'Time-Series Forecasting & Grid Observatory',
     summary:
-      'Synthesizes 3,900 daily Grid-India telemetry records (2013–2024), 32,072 state-day observations, and 83 months of fuel-mix data in a zero-external-dependency SQLite observatory. Enforces strict chronological Train → Validation → Holdout splits to reach 1.45% Day-1 MAPE (63.36 MU) with sub-2 ms pure-Python inference.',
-    highlightMetric: '1.45% Day-1 MAPE · 3,900 Daily Records · Live on Render',
+      'Synthesizes 3,900 daily Grid-India telemetry records (2013–2024), 32,072 state-day observations, and 83 months of fuel-mix data in a zero-external-dependency SQLite + Python 3.12 stdlib observatory. Enforces strict chronological Train → Validation → Holdout splits to reach 1.45%–1.46% Day-1 MAPE (63.36–63.54 MU) with a Day-7 Seasonal-Naive switch.',
+    highlightMetric: '1.45%–1.46% Day-1 MAPE · Stdlib Serving · Live on Render',
     tags: ['Python', 'SQLite', 'Ridge Regression', 'JavaScript Canvas', 'Docker'],
     githubUrl: 'https://github.com/hemanth-sai-2203/energySense',
     liveDemoUrl: 'https://energysense-india.onrender.com/',
     caseStudySlug: '/projects/energysense-india',
-    caseStudyAvailable: false,
+    caseStudyAvailable: true,
   },
   {
     id: 'telugu-nlp-assistant',
     title: 'Telugu NLP Document Writer Assistant',
     category: 'Low-Resource Indic NLP · Team Project',
     summary:
-      'Collaborative writing suite built over a deduplicated 320K+ sentence Telugu Unicode corpus (U+0C00–U+0C7F) spanning sentence completion, spell correction, and grammar checking. My modules covered corpus collection/preprocessing and a hybrid spell corrector combining Levenshtein edit distance with a BiLSTM Seq2Seq + Luong attention model.',
+      'Collaborative writing suite built over a 1.25M-pair Telugu correction dataset spanning sentence completion, spell correction, and grammar checking. My modules covered corpus collection/curation and a hybrid spell corrector combining prefix-bucketed Levenshtein edit distance with a BiLSTM Seq2Seq + Luong attention model.',
     attribution: '4-member IIIT Sri City team (fork of BhanuPanuganti/Telugu-Document-Writer-Assistant).',
-    highlightMetric: '320K+ Sentences · 959K+ Vocab · BiLSTM + Levenshtein',
-    tags: ['TensorFlow', 'PyTorch', 'BiLSTM Seq2Seq', 'Levenshtein', 'Telugu NLP'],
+    highlightMetric: '1.25M Error Pairs · 103-Char Vocab · BiLSTM + Levenshtein',
+    tags: ['TensorFlow', 'BiLSTM Seq2Seq', 'Luong Attention', 'Levenshtein', 'Telugu NLP'],
     githubUrl: 'https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant',
     caseStudySlug: '/projects/telugu-nlp-assistant',
-    caseStudyAvailable: false,
+    caseStudyAvailable: true,
   },
 ];
 
@@ -110,24 +110,24 @@ export const AUTONOMOUS_SYSTEMS_PROJECTS: AutonomousProject[] = [
     title: 'Task-Aware Low-Light Image Restoration (DarkIR)',
     category: 'Perception-Aware Restoration · Research Study',
     summary:
-      'Fine-tuned the 3.32M-parameter DarkIR CNN restoration backbone on LOL-Blur with frozen ExDark Faster R-CNN teacher detection supervision alongside L1, LPIPS, and edge losses. Evaluated over 1,800 ExDark validation images (6,212 boxes) against both the guidance teacher (+0.0146 mAP@50:95 over 5K control) and an independent COCO detector.',
+      'Fine-tuned the 3.32M-parameter DarkIR CNN restoration backbone on LOL-Blur with frozen ExDark Faster R-CNN feature supervision (task_weight=0.1) alongside pixel/perceptual losses. Transform-matched ResNet-50 FPN COCO evaluation up to 50K iterations showed perceptual restoration did not improve downstream ExDark detection over raw low-light inputs (mAP 0.534–0.536 vs 0.584 Val; 0.250 vs 0.280 Test).',
     attribution: 'Built on cidautai/DarkIR (CVPR 2025); includes collaborative per-class reconciliation.',
     tags: ['PyTorch', 'DarkIR', 'ExDark', 'Faster R-CNN', 'Computer Vision'],
     githubUrl: 'https://github.com/hemanth-sai-2203/DarkIR',
-    caseStudySlug: '/projects/darkir-low-light',
-    caseStudyAvailable: false,
+    caseStudySlug: '/research/darkir-low-light',
+    caseStudyAvailable: true,
   },
   {
     id: 'gps-denied-localization',
     title: 'GPS-Denied Vehicle Localization',
     category: 'State Estimation & Adaptive RL · CARLA 0.9.15',
     summary:
-      'Four-stage cascaded localization stack for ~300-step highway tunnel outages in CARLA Town04: Physics-Aware LSTM IMU bias cleaning, 5-state EKF fusion, Error-State LSTM drift compensation, and PPO reinforcement learning for online Q/R covariance tuning. Validated across 5/5 EKF self-tests with >80% reported dead-reckoning drift reduction.',
+      'Four-stage cascaded localization stack for ~300-step highway tunnel outages in CARLA Town04: Physics-Aware LSTM IMU bias cleaning, 5-state EKF fusion (with corrected covariance scaling), Error-State LSTM drift compensation, and PPO RL for online Q/R covariance tuning. Verified across 5/5 EKF self-tests in code; final quantitative run CSVs are not committed in the public repository.',
     attribution: 'Co-authored with Srinivasa Rao Komanna; supervised by Dr. Pavan Kumar B N (IIIT Sri City).',
     tags: ['PyTorch', 'EKF / AUKF', 'LSTM', 'PPO RL', 'CARLA 0.9.15'],
     githubUrl: 'https://github.com/hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla',
-    caseStudySlug: '/projects/gps-denied-localization',
-    caseStudyAvailable: false,
+    caseStudySlug: '/research/gps-denied-localization',
+    caseStudyAvailable: true,
   },
 ];
 
@@ -172,8 +172,18 @@ export const SKILL_GROUPS: SkillGroup[] = [
   {
     id: 'ml-ds',
     title: 'Machine Learning & Data Science',
-    evidenceNote: 'Deep learning vision/sequence models, tabular classification, and leakage-safe time-series forecasting.',
-    skills: ['PyTorch', 'TensorFlow', 'Scikit-learn', 'NumPy', 'Pandas', 'Computer Vision', 'Time-Series Forecasting'],
+    evidenceNote: 'Deep learning vision/sequence models, state estimation, reinforcement learning, and leakage-safe forecasting.',
+    skills: [
+      'PyTorch',
+      'TensorFlow',
+      'Scikit-learn',
+      'NumPy',
+      'Pandas',
+      'Computer Vision',
+      'Time-Series Forecasting',
+      'Reinforcement Learning',
+      'EKF / Sensor Fusion',
+    ],
   },
   {
     id: 'genai-nlp',
@@ -185,7 +195,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
     id: 'deployment',
     title: 'Data Engineering & Deployment',
     evidenceNote: 'Relational storage, containerized backend APIs, analytical dashboards, and cloud static/web hosting.',
-    skills: ['SQLite', 'Streamlit', 'FastAPI', 'Git / GitHub', 'Docker', 'Vercel / Render'],
+    skills: ['SQLite', 'PostgreSQL', 'Streamlit', 'FastAPI', 'Git / GitHub', 'Docker', 'Vercel / Render'],
   },
 ];
 

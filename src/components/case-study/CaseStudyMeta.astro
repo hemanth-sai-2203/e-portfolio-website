@@ -1,0 +1,52 @@
+---
+interface AtAGlance {
+  domain: string;
+  projectType: string;
+  datasetOrEnv: string;
+  coreMethods: string;
+  evaluationScope: string;
+  myContribution: string;
+  collaboratorsOrSupervisor?: string;
+}
+
+interface Props {
+  meta: AtAGlance;
+}
+
+const { meta } = Astro.props;
+
+const items = [
+  { label: 'Domain', value: meta.domain },
+  { label: 'Project Type', value: meta.projectType },
+  { label: 'Dataset / Environment', value: meta.datasetOrEnv },
+  { label: 'Core Methods', value: meta.coreMethods },
+  { label: 'Evaluation Scope', value: meta.evaluationScope },
+  { label: 'My Contribution', value: meta.myContribution },
+  ...(meta.collaboratorsOrSupervisor
+    ? [{ label: 'Collaborators / Supervisor', value: meta.collaboratorsOrSupervisor }]
+    : []),
+];
+---
+
+<section aria-label="At-a-glance project summary" class="mt-8 rounded-xl border border-border-subtle bg-bg-card p-5 sm:p-6">
+  <div class="mb-4 flex items-center justify-between border-b border-border-subtle pb-3">
+    <h2 class="font-mono text-xs font-semibold uppercase tracking-wider text-text-muted">
+      At a Glance
+    </h2>
+    <span class="font-mono text-[11px] text-text-muted">Verified Technical Scope</span>
+  </div>
+  <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      items.map((item) => (
+        <div class="border-l border-border-subtle pl-3.5">
+          <dt class="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+            {item.label}
+          </dt>
+          <dd class="mt-1 text-sm leading-snug text-text-primary">
+            {item.value}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>

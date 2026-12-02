@@ -1,0 +1,117 @@
+---
+interface Props {
+  section: 'research' | 'projects';
+  sectionLabel: string;
+  title: string;
+  subtitle: string;
+  category: string;
+  status: string;
+  summary: string;
+  tags: string[];
+  repoUrl: string;
+  upstreamUrl?: string;
+  upstreamLabel?: string;
+  liveDemoUrl?: string;
+}
+
+const {
+  section,
+  sectionLabel,
+  title,
+  subtitle,
+  category,
+  status,
+  summary,
+  tags,
+  repoUrl,
+  upstreamUrl,
+  upstreamLabel = 'Upstream Repository',
+  liveDemoUrl,
+} = Astro.props;
+
+const sectionHref = section === 'research' ? '/#research' : '/#projects';
+---
+
+<header class="border-b border-border-subtle pb-8">
+  <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
+    <a href="/" class="transition-colors hover:text-text-primary">Home</a>
+    <span aria-hidden="true">/</span>
+    <a href={sectionHref} class="transition-colors hover:text-text-primary">{sectionLabel}</a>
+    <span aria-hidden="true">/</span>
+    <span class="truncate text-text-secondary" aria-current="page">{title}</span>
+  </nav>
+
+  <div class="flex flex-wrap items-center gap-2.5">
+    <span class="rounded-md border border-border-subtle bg-bg-secondary px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-accent-amber">
+      {category}
+    </span>
+    <span class="rounded-md border border-border-subtle bg-bg-card px-2.5 py-1 font-mono text-[11px] text-accent-jade">
+      {status}
+    </span>
+  </div>
+
+  <h1 class="mt-4 font-display text-3xl font-bold tracking-tight text-text-primary sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
+    {title}
+  </h1>
+
+  <p class="mt-3 max-w-3xl font-display text-lg font-medium text-text-secondary sm:text-xl">
+    {subtitle}
+  </p>
+
+  <p class="mt-4 max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+    {summary}
+  </p>
+
+  <div class="mt-5 flex flex-wrap gap-2">
+    {
+      tags.map((tag) => (
+        <span class="rounded-md border border-border-subtle bg-bg-secondary px-2.5 py-1 font-mono text-[11px] text-text-secondary">
+          {tag}
+        </span>
+      ))
+    }
+  </div>
+
+  <div class="mt-6 flex flex-wrap items-center gap-3">
+    <a
+      href={repoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border-subtle bg-bg-card px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:border-border-focus hover:bg-bg-elevated"
+    >
+      <span>GitHub Repository</span>
+      <span aria-hidden="true">↗</span>
+      <span class="sr-only">(opens in a new tab)</span>
+    </a>
+
+    {
+      liveDemoUrl && (
+        <a
+          href={liveDemoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-accent-jade/45 bg-accent-jade/12 px-4 py-2 text-sm font-medium text-accent-jade transition-colors hover:border-accent-jade hover:bg-accent-jade/20"
+        >
+          <span>Live Demo</span>
+          <span aria-hidden="true">↗</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+      )
+    }
+
+    {
+      upstreamUrl && (
+        <a
+          href={upstreamUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border-subtle bg-bg-secondary px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:border-border-focus hover:text-text-primary"
+        >
+          <span>{upstreamLabel}</span>
+          <span aria-hidden="true">↗</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+      )
+    }
+  </div>
+</header>
