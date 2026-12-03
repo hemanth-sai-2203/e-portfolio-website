@@ -20,7 +20,12 @@ const normalizedCols: Column[] = columns.map((c) =>
 ---
 
 <figure class="my-6">
-  <div class="overflow-x-auto rounded-xl border border-border-subtle bg-bg-card">
+  <div
+    class="overflow-x-auto rounded-xl border border-border-subtle bg-bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary"
+    tabindex="0"
+    role="region"
+    aria-label={caption}
+  >
     <table class="w-full min-w-[540px] border-collapse text-left text-sm">
       <caption class="border-b border-border-subtle bg-bg-secondary/70 px-4 py-2.5 text-left font-mono text-xs font-medium text-text-secondary">
         {caption}

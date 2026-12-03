@@ -26,7 +26,7 @@ atAGlance:
   coreMethods: Prefix-Bucketed DP Levenshtein Filter + BiLSTM(128) Encoder / LSTM(256) Decoder with Luong Attention
   evaluationScope: Verified architecture inspection & qualitative restoration examples from 11 SpellChecker_Levenshtein_LSTM.ipynb (headline accuracy omitted due to unlogged notebook outputs)
   myContribution: Data collection & curation + full design and implementation of the hybrid Levenshtein + BiLSTM Seq2Seq spell checker
-  collaboratorsOrSupervisor: Team of 4 — Pappu Meghana (HMM N-gram completion), Panuganti Bhanu (N-gram + GRU reranker & cleaning), MachiReddy Hemanth Sai (Spell Checker + data collection), Patnam Jahnavi (Grammar & spell checker)
+  collaboratorsOrSupervisor: 4-member academic team — MachiReddy Hemanth Sai (Spell Checker & data collection) and 3 teammates (HMM N-gram completion, N-gram + GRU reranker & cleaning, grammar checker)
 toc:
   - id: overview
     label: Linguistic Challenge & System Scope
@@ -108,7 +108,7 @@ The overall assistant splits user text processing across four specialized notebo
   badge="4-Member Team Split"
   caption="High-level separation between teammates' completion/grammar modules and Hemanth Sai Machireddy's owned data-collection &amp; hybrid spell-checking subsystem."
 >
-  <svg viewBox="0 0 820 225" width="100%" role="img" aria-label="Team architecture separating teammates' HMM completion, N-gram GRU reranker, and grammar checking from Hemanth Sai Machireddy's Telugu corpus collection and Hybrid Levenshtein plus BiLSTM Seq2Seq Spell Checker">
+  <svg viewBox="0 0 820 225" class="w-full min-w-[560px]" role="img" aria-label="Team architecture separating teammates' HMM completion, N-gram GRU reranker, and grammar checking from Hemanth Sai Machireddy's Telugu corpus collection and Hybrid Levenshtein plus BiLSTM Seq2Seq Spell Checker">
     <defs>
       <marker id="tn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1ACBE" />
@@ -121,10 +121,10 @@ The overall assistant splits user text processing across four specialized notebo
     <text x="92" y="138" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9.5">&amp; shared dataset prep</text>
 
     <rect x="205" y="18" width="275" height="82" rx="8" fill="#13161D" stroke="#64728A" stroke-width="1.25" />
-    <text x="342" y="40" text-anchor="middle" fill="#A1ACBE" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="600">Teammate Modules (Attribution Preserved)</text>
-    <text x="342" y="59" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Pappu Meghana: HMM N-gram next-word completion</text>
-    <text x="342" y="75" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Panuganti Bhanu: N-gram + GRU reranker &amp; cleaning</text>
-    <text x="342" y="91" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Patnam Jahnavi: Grammar &amp; spell verification</text>
+    <text x="342" y="40" text-anchor="middle" fill="#A1ACBE" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="600">Teammate Modules</text>
+    <text x="342" y="59" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Teammate 1: HMM N-gram next-word completion</text>
+    <text x="342" y="75" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Teammate 2: N-gram + GRU reranker &amp; cleaning</text>
+    <text x="342" y="91" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Teammate 3: Grammar &amp; spell verification</text>
 
     <rect x="205" y="116" width="275" height="90" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.75" />
     <text x="342" y="138" text-anchor="middle" fill="#5CC8B2" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">MY MODULE: Hybrid Spell Checker</text>
@@ -149,11 +149,16 @@ The overall assistant splits user text processing across four specialized notebo
 
 To preserve honest attribution, the technical breakdown below focuses strictly on the components I researched, curated, and programmed:
 
-1. **Corpus Collection &amp; Normalization:** Gathered Telugu text sources with team data collection workflows and constructed **`1,251,815` clean/perturbed word-correction pairs** partitioned cleanly into **1,236,815 training pairs**, **10,000 validation pairs**, and **5,000 held-out test pairs**.
+1. **Corpus Collection &amp; Pair Construction:** Gathered Telugu text sources with team data-collection workflows (`0_scrape_wiki.py`, `6_merge.py`); `13 impute_noise.py` then generated synthetic single-edit word perturbations from the merged vocabulary (`telugu_vocabulary.txt`), yielding **`1,251,815` word-level correction pairs** partitioned into **1,236,815 training pairs**, **10,000 validation pairs**, and **5,000 held-out test pairs** in `11 SpellChecker_Levenshtein_LSTM.ipynb`.
 2. **Character-Level Tokenization:** Indexed **102 unique Telugu/symbol characters** plus special padding (`vocab_size = 103`), padded to a verified maximum token length of **129**.
 3. **Hybrid Two-Stage Inference Pipeline (`HybridSpellChecker`):** Combined fast deterministic lexical candidate lookup (prefix bucketing + dynamic-programming Levenshtein edit distance) with a neural **Bidirectional LSTM encoder + LSTM decoder with Luong attention (`seq2seq_final.keras`)** to score candidates and rescue high-distortion/OOV words via beam search.
 
 <h2 id="corpus-design">4. Corpus Statistics &amp; Tokenization</h2>
+
+The repository documents two distinct dataset layers that should not be conflated:
+
+- **Merged Sentence Corpus (`README.md` &amp; `6_merge.py`):** Combines Telugu Wikipedia, web-scraped stories, and Kaggle text into `final_cleaned_telugu_data.txt` (documented in `README.md` example output as **`320,000` sentences**), `telugu_tokenized_sentences.json` (`1,036,856` tokenized sentences), and `telugu_vocabulary.txt` (`959,857` unique words). Because the merged text files are excluded from Git, the `320K+` sentence figure reflects `README.md` documentation rather than a committed manifest.
+- **Word-Level Error-Pair Dataset (`13 impute_noise.py` &amp; `11 SpellChecker_Levenshtein_LSTM.ipynb`):** Rather than sampling directly from full sentences, `13 impute_noise.py` reads `telugu_vocabulary.txt` (words with `len >= 3`), preserves one identity pair (`input == target`) per word, and synthetically applies up to `TYPO_MULTIPLIER = 4` single-character edits (`delete`, `insert`, `swap`, `replace`) into `telugu_word_correction_pairs.json`. Cell 1 of `11 SpellChecker_Levenshtein_LSTM.ipynb` records **`1,251,815` total word pairs** loaded from that file.
 
 Because Telugu orthographic words frequently share long character prefixes before suffix mutations occur, working at the Unicode codepoint character level (`vocab_size = 103`, `max_len = 129`) avoids unknown-word `<UNK>` fragmentation while remaining compact enough for fast sequential decoding.
 
@@ -172,7 +177,7 @@ Pure neural sequence-to-sequence models risk hallucinating fluent but unrelated 
   badge="11 SpellChecker_Levenshtein_LSTM.ipynb"
   caption="Exact TensorFlow/Keras and DP Levenshtein workflow verified from notebook cells: valid lexicon lookup short-circuits clean words, prefix-bucketed edit distance filters 1–2 edit candidates for Seq2Seq ranking, and beam search rescues OOV distortions."
 >
-  <svg viewBox="0 0 820 260" width="100%" role="img" aria-label="HybridSpellChecker flow from input token through clean dictionary shortcut, prefix_len=2 Levenshtein candidate filter, BiLSTM(128) encoder plus LSTM(256) Luong Attention seq2seq scorer, and beam_search_predict fallback">
+  <svg viewBox="0 0 820 260" class="w-full min-w-[560px]" role="img" aria-label="HybridSpellChecker flow from input token through clean dictionary shortcut, prefix_len=2 Levenshtein candidate filter, BiLSTM(128) encoder plus LSTM(256) Luong Attention seq2seq scorer, and beam_search_predict fallback">
     <defs>
       <marker id="sp-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1ACBE" />
@@ -269,16 +274,8 @@ To maintain strict scientific accuracy, I **omit unverified headline accuracy pe
       detail: 'Telugu data collection and curation (1,251,815 pairs), character tokenizer setup (vocab_size=103), DP Levenshtein candidate index, and TensorFlow/Keras Bidirectional LSTM + Luong Attention HybridSpellChecker (11 SpellChecker_Levenshtein_LSTM.ipynb).',
     },
     {
-      role: 'Pappu Meghana (Teammate)',
-      detail: 'Hidden Markov Model (HMM) + N-gram statistical next-word autocompletion module.',
-    },
-    {
-      role: 'Panuganti Bhanu (Teammate)',
-      detail: 'N-gram language model with GRU neural reranker and corpus preprocessing utilities.',
-    },
-    {
-      role: 'Patnam Jahnavi (Teammate)',
-      detail: 'Rule-based / statistical Telugu grammar verification and auxiliary spell checks.',
+      role: 'Teammates (3 Collaborators)',
+      detail: 'Implemented the Hidden Markov Model (HMM) + N-gram next-word autocompletion, N-gram + GRU neural reranker & corpus preprocessing utilities, and Telugu grammar verification modules.',
     },
   ]}
 />
@@ -289,7 +286,7 @@ To maintain strict scientific accuracy, I **omit unverified headline accuracy pe
   refs={[
     {
       label: 'Fork Repository — main (3d3ceba8)',
-      href: 'https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant/tree/3d3ceba82a424c4442840a6b11e5c8ff88e7b7',
+      href: 'https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant/tree/3d3ceba82a424c3a4442840a6b11e5c8ff88e7b7',
       detail: 'Full 4-module codebase, notebooks, and hybrid spell-checker source',
     },
     {
@@ -299,7 +296,7 @@ To maintain strict scientific accuracy, I **omit unverified headline accuracy pe
     },
     {
       label: 'Hybrid Spell Checker Notebook',
-      href: 'https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant/blob/3d3ceba82a424c4442840a6b11e5c8ff88e7b7/11%20SpellChecker_Levenshtein_LSTM.ipynb',
+      href: 'https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant/blob/3d3ceba82a424c3a4442840a6b11e5c8ff88e7b7/11%20SpellChecker_Levenshtein_LSTM.ipynb',
       detail: 'Contains HybridSpellChecker, 1.25M split, BiLSTM+Luong Attention graph, and Cell 9/11 qualitative outputs',
     },
   ]}

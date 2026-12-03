@@ -88,7 +88,7 @@ Operational load data for India's regional grids (Northern, Western, Southern, E
       label: 'Day-1 Peak Met MAPE',
       value: '1.58%',
       scope: 'Direct Ridge on 477 rolling holdout dates (MAE 3,384.48 MW)',
-      baseline: 'vs Seasonal-Naive & Persistence',
+      baseline: 'Seasonal-Naive & Persistence',
       tone: 'neutral',
     },
     {
@@ -103,7 +103,7 @@ Operational load data for India's regional grids (Northern, Western, Southern, E
 
 <h2 id="architecture">2. Zero-Dependency Serving Stack &amp; Read-Only SQL Guard</h2>
 
-Although `requirements.txt` lists `pandas`, `numpy`, and `scikit-learn` for offline model training and auditing (`scripts/train_forecast_models.py`), the **production container (`Dockerfile`, `server.py`, and `scripts/forecast_service.py`) runs purely on Python 3.12's standard library**. Model weights and scaling statistics exported at training time are executed by pure-Python `run_ridge_inference()` dot products directly against SQLite queries—eliminating heavy container images and cold-start library bloat.
+Although `requirements.txt` lists `pandas`, `numpy`, and `scikit-learn` for offline model training and auditing (`scripts/train_forecast_model.py`), the **production container (`Dockerfile`, `server.py`, and `scripts/forecast_service.py`) runs purely on Python 3.12's standard library**. Model weights and scaling statistics exported at training time are executed by pure-Python `run_ridge_inference()` dot products directly against SQLite queries—eliminating heavy container images and cold-start library bloat.
 
 On the frontend, `public/app.js` (72.9 KB) renders multi-panel time-series zoom, regional comparisons, and forecast overlays via native HTML5 `<canvas>` without external charting frameworks.
 
@@ -112,7 +112,7 @@ On the frontend, `public/app.js` (72.9 KB) renders multi-panel time-series zoom,
   badge="server.py + forecast_service.py"
   caption="End-to-end runtime architecture: offline scikit-learn training exports Ridge weights used by pure Python stdlib inference at request time, while /api/sql enforces strict read-only query sanitization."
 >
-  <svg viewBox="0 0 820 290" width="100%" role="img" aria-label="EnergySense India runtime architecture showing SQLite database, Python 3.12 stdlib HTTP server, pure Python run_ridge_inference engine, read-only SQL query guard, and HTML5 Canvas frontend">
+  <svg viewBox="0 0 820 290" class="w-full min-w-[560px]" role="img" aria-label="EnergySense India runtime architecture showing SQLite database, Python 3.12 stdlib HTTP server, pure Python run_ridge_inference engine, read-only SQL query guard, and HTML5 Canvas frontend">
     <defs>
       <marker id="es-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1ACBE" />
@@ -166,7 +166,7 @@ A recurring pitfall in grid-load papers is random K-fold shuffling across contig
   badge="pipeline_version: 2.1.0-audited"
   caption="Strict temporal separation prevents future-regime leakage. Hyperparameter selection occurred solely on 2022 before evaluating the locked 2023–2024 holdout window."
 >
-  <svg viewBox="0 0 820 155" width="100%" role="img" aria-label="Chronological split timeline: 2013 to 2021 Training, 2022 Validation with 338 complete dates for Ridge alpha=0.01 selection, and 2023-01-01 to 2024-04-28 Locked Holdout with 483 rows">
+  <svg viewBox="0 0 820 155" class="w-full min-w-[560px]" role="img" aria-label="Chronological split timeline: 2013 to 2021 Training, 2022 Validation with 338 complete dates for Ridge alpha=0.01 selection, and 2023-01-01 to 2024-04-28 Locked Holdout with 483 rows">
     <rect x="20" y="25" width="330" height="95" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
     <text x="185" y="50" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">TRAIN WINDOW (2013 – 2021)</text>
     <text x="185" y="70" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">Fit StandardScaler &amp; Direct Ridge Models</text>
@@ -249,7 +249,7 @@ Because the repository contains both single-step rolling metrics (`1.46%`) and m
       '+64.19% SN gain',
     ],
   ]}
-  note="Source: data/clean/forecast_evaluation_results.json (pipeline_version 2.1.0-audited) and docs/evaluation_protocol_audit.md at commit 38676db0."
+  note="Source: data/clean/forecast_evaluation_results.json (pipeline_version 2.1.0-audited) and docs/forecast_protocol_audit.md at commit 38676db0."
 />
 
 <h2 id="horizon-policy">5. Multi-Horizon Error Decay &amp; Day-7 Serving Policy</h2>
@@ -334,7 +334,7 @@ Tracking MAE from Day +1 through Day +7 across the 442 common origins exposed a 
     },
     {
       label: 'Evaluation Protocol Audit Documentation',
-      href: 'https://github.com/hemanth-sai-2203/energySense/blob/38676db0fee35e453b11afb9533f013d5b674dfe/docs/evaluation_protocol_audit.md',
+      href: 'https://github.com/hemanth-sai-2203/energySense/blob/38676db0fee35e453b11afb9533f013d5b674dfe/docs/forecast_protocol_audit.md',
       detail: 'Full reconciliation of sample sizes, missing 2023-03-30 date, and Day-7 switch',
     },
   ]}
