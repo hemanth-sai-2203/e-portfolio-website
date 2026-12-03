@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import ResearchSpotlight from '../components/ResearchSpotlight.astro';
+import FeaturedProjects from '../components/FeaturedProjects.astro';
+import AutonomousProjects from '../components/AutonomousProjects.astro';
+import AdditionalProjects from '../components/AdditionalProjects.astro';
+import SkillsSection from '../components/SkillsSection.astro';
+import AboutSection from '../components/AboutSection.astro';
+import ContactSection from '../components/ContactSection.astro';
+import { SITE } from '../config/site';
+---
+
+<BaseLayout title={SITE.title} description={SITE.description} canonicalPath="/">
+  <Hero />
+  <ResearchSpotlight />
+  <FeaturedProjects />
+  <AutonomousProjects />
+  <AdditionalProjects />
+  <SkillsSection />
+  <AboutSection />
+  <ContactSection />
+</BaseLayout>

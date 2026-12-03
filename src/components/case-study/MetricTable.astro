@@ -1,0 +1,79 @@
+---
+interface Column {
+  header: string;
+  align?: 'left' | 'right';
+}
+
+interface Props {
+  caption: string;
+  columns: (string | Column)[];
+  rows: (string | number)[][];
+  note?: string;
+  highlightRowIndex?: number;
+}
+
+const { caption, columns, rows, note, highlightRowIndex } = Astro.props;
+
+const normalizedCols: Column[] = columns.map((c) =>
+  typeof c === 'string' ? { header: c, align: 'left' } : c
+);
+---
+
+<figure class="my-6">
+  <div class="overflow-x-auto rounded-xl border border-border-subtle bg-bg-card">
+    <table class="w-full min-w-[540px] border-collapse text-left text-sm">
+      <caption class="border-b border-border-subtle bg-bg-secondary/70 px-4 py-2.5 text-left font-mono text-xs font-medium text-text-secondary">
+        {caption}
+      </caption>
+      <thead>
+        <tr class="border-b border-border-subtle bg-bg-secondary/40">
+          {
+            normalizedCols.map((col) => (
+              <th
+                scope="col"
+                class:list={[
+                  'px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-text-muted',
+                  col.align === 'right' && 'text-right',
+                ]}
+              >
+                {col.header}
+              </th>
+            ))
+          }
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border-subtle">
+        {
+          rows.map((row, rIdx) => (
+            <tr
+              class:list={[
+                highlightRowIndex === rIdx ? 'bg-bg-elevated/55 font-medium text-text-primary' : 'text-text-secondary',
+              ]}
+            >
+              {
+                row.map((cell, cIdx) => (
+                  <td
+                    class:list={[
+                      'px-4 py-2.5 text-[0.84rem] leading-snug',
+                      cIdx === 0 && 'font-medium text-text-primary',
+                      normalizedCols[cIdx]?.align === 'right' && 'text-right font-mono tabular-nums',
+                    ]}
+                  >
+                    {cell}
+                  </td>
+                ))
+              }
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  {
+    note && (
+      <figcaption class="mt-2 font-mono text-[11px] leading-relaxed text-text-muted">
+        {note}
+      </figcaption>
+    )
+  }
+</figure>

@@ -1,0 +1,306 @@
+---
+slug: telugu-nlp-assistant
+section: projects
+sectionLabel: Projects
+title: "Telugu NLP Document Writer Assistant"
+subtitle: "Hybrid Levenshtein edit-distance + Bidirectional LSTM Seq2Seq with Luong attention for agglutinative Telugu spell correction."
+category: "Engineering · Multilingual NLP & Sequence Modeling"
+status: "4-Member Team Project · Spell-Checker Module Focus"
+summary: "A four-module Telugu writing assistant where my primary responsibility covered corpus collection and the hybrid Levenshtein + Bidirectional LSTM Seq2Seq spell checker built across 1,251,815 character-level correction pairs."
+seoTitle: "Telugu NLP Document Writer Assistant — Case Study | Hemanth Sai Machireddy"
+seoDescription: "Engineering case study for the Telugu NLP Document Writer Assistant: 4-member team boundary, Hemanth's hybrid Levenshtein + BiLSTM Seq2Seq with Luong attention spell checker, corpus construction, and transparent evaluation notes."
+tags:
+  - TensorFlow
+  - Keras
+  - BiLSTM + Attention
+  - Levenshtein DP
+  - Telugu NLP
+  - Corpus Curation
+repoUrl: https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant
+upstreamUrl: https://github.com/BhanuPanuganti/Telugu-Document-Writer-Assistant
+upstreamLabel: Team Upstream Repository
+atAGlance:
+  domain: Multilingual Natural Language Processing & Low-Resource Spell Correction
+  projectType: 4-Member Academic Team System (Focused Case Study on My Module)
+  datasetOrEnv: 1,251,815 Telugu spell-correction pairs (1,236,815 train pool / 10,000 val / 5,000 test; 102 unique chars, max len 129)
+  coreMethods: Prefix-Bucketed DP Levenshtein Filter + BiLSTM(128) Encoder / LSTM(256) Decoder with Luong Attention
+  evaluationScope: Verified architecture inspection & qualitative restoration examples from 11 SpellChecker_Levenshtein_LSTM.ipynb (headline accuracy omitted due to unlogged notebook outputs)
+  myContribution: Data collection & curation + full design and implementation of the hybrid Levenshtein + BiLSTM Seq2Seq spell checker
+  collaboratorsOrSupervisor: Team of 4 — Pappu Meghana (HMM N-gram completion), Panuganti Bhanu (N-gram + GRU reranker & cleaning), MachiReddy Hemanth Sai (Spell Checker + data collection), Patnam Jahnavi (Grammar & spell checker)
+toc:
+  - id: overview
+    label: Linguistic Challenge & System Scope
+  - id: team-system
+    label: Team Architecture vs. My Boundary
+  - id: my-contribution
+    label: My Contribution — Hybrid Spell Checker
+  - id: corpus-design
+    label: 1.25M Pair Corpus & Vocabulary
+  - id: architecture-detail
+    label: Levenshtein Filter + BiLSTM Seq2Seq
+  - id: evaluation-audit
+    label: Qualitative Outputs & Metric Disclosure
+  - id: limitations
+    label: Honest Limitations & Lessons
+  - id: contributions
+    label: Attribution & Team Roles
+  - id: references
+    label: Source References
+prevCaseStudy:
+  title: EnergySense India
+  href: /projects/energysense-india
+  category: Engineering
+---
+
+import MetricGrid from '../../components/case-study/MetricGrid.astro';
+import MetricTable from '../../components/case-study/MetricTable.astro';
+import ArchitectureDiagram from '../../components/case-study/ArchitectureDiagram.astro';
+import LimitationPanel from '../../components/case-study/LimitationPanel.astro';
+import ContributionBlock from '../../components/case-study/ContributionBlock.astro';
+import SourceReferences from '../../components/case-study/SourceReferences.astro';
+
+<h2 id="overview">1. Linguistic Challenge &amp; System Scope</h2>
+
+Telugu is a morphologically rich, agglutinative Dravidian script where single words routinely combine root stems, sandhi junctions, tense inflections, and case suffixes using complex Unicode sequences (`aksharas` composed of base consonants, vowel signs/`matras`, and `virama`/halant conjuncts). Because a single mistyped matra or transposed consonant can alter meaning without failing naive dictionary heuristics—and inflected vocabulary explosion defeats small wordlists—writing assistants need character-aware error modeling.
+
+As part of a **4-member engineering team**, we built the **Telugu Document Writer Assistant** combining next-word autocompletion, reranking, grammar checking, and spell correction. Rather than claiming credit for all four team modules, this case study explicitly separates the shared system from **my owned subsystem**: corpus curation and the **Hybrid Levenshtein + Bidirectional LSTM Seq2Seq Spell Checker** implemented in `11 SpellChecker_Levenshtein_LSTM.ipynb`.
+
+<MetricGrid
+  columns={4}
+  metrics={[
+    {
+      label: 'Total Training Corpus',
+      value: '1,251,815',
+      scope: 'Misspelled → clean Telugu correction pairs across split',
+      direction: 'Train / Val / Test',
+      tone: 'jade',
+    },
+    {
+      label: 'Holdout Test Pool',
+      value: '5,000 pairs',
+      scope: 'Alongside 1,236,815 train pool and 10,000 validation pairs',
+      baseline: 'Stratified split in Cell 1',
+      tone: 'neutral',
+    },
+    {
+      label: 'Character Vocabulary',
+      value: '103 tokens',
+      scope: '102 unique Telugu & punctuation chars + PAD/EOS markers',
+      baseline: 'Max sequence length: 129',
+      tone: 'neutral',
+    },
+    {
+      label: 'Published Accuracy',
+      value: 'Not Claimed',
+      scope: 'Cell 6 loaded seq2seq_final.keras without epoch logs; Cell 10 unexecuted',
+      baseline: 'Discrepancy disclosed below',
+      tone: 'amber',
+    },
+  ]}
+/>
+
+<h2 id="team-system">2. Team System Architecture &amp; Ownership Boundary</h2>
+
+The overall assistant splits user text processing across four specialized notebooks and UI components authored across our 4-person group (`BhanuPanuganti/Telugu-Document-Writer-Assistant`, maintained identically in my fork at commit `3d3ceba8`).
+
+<ArchitectureDiagram
+  title="Four-Module Team System &amp; Individual Ownership Boundary"
+  badge="4-Member Team Split"
+  caption="High-level separation between teammates' completion/grammar modules and Hemanth Sai Machireddy's owned data-collection &amp; hybrid spell-checking subsystem."
+>
+  <svg viewBox="0 0 820 225" width="100%" role="img" aria-label="Team architecture separating teammates' HMM completion, N-gram GRU reranker, and grammar checking from Hemanth Sai Machireddy's Telugu corpus collection and Hybrid Levenshtein plus BiLSTM Seq2Seq Spell Checker">
+    <defs>
+      <marker id="tn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1ACBE" />
+      </marker>
+    </defs>
+
+    <rect x="20" y="72" width="145" height="80" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
+    <text x="92" y="102" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Telugu Document</text>
+    <text x="92" y="122" text-anchor="middle" fill="#A1ACBE" font-family="Inter, sans-serif" font-size="10.5">Unicode UTF-8 draft text</text>
+    <text x="92" y="138" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9.5">&amp; shared dataset prep</text>
+
+    <rect x="205" y="18" width="275" height="82" rx="8" fill="#13161D" stroke="#64728A" stroke-width="1.25" />
+    <text x="342" y="40" text-anchor="middle" fill="#A1ACBE" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="600">Teammate Modules (Attribution Preserved)</text>
+    <text x="342" y="59" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Pappu Meghana: HMM N-gram next-word completion</text>
+    <text x="342" y="75" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Panuganti Bhanu: N-gram + GRU reranker &amp; cleaning</text>
+    <text x="342" y="91" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">• Patnam Jahnavi: Grammar &amp; spell verification</text>
+
+    <rect x="205" y="116" width="275" height="90" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.75" />
+    <text x="342" y="138" text-anchor="middle" fill="#5CC8B2" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">MY MODULE: Hybrid Spell Checker</text>
+    <text x="342" y="156" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">11 SpellChecker_Levenshtein_LSTM.ipynb</text>
+    <text x="342" y="175" text-anchor="middle" fill="#F2F4F8" font-family="Inter, sans-serif" font-size="10.5">Data Collection + 1.25M Error-Pair Corpus</text>
+    <text x="342" y="191" text-anchor="middle" fill="#F2F4F8" font-family="Inter, sans-serif" font-size="10.5">Prefix Levenshtein Filter + BiLSTM Luong Seq2Seq</text>
+
+    <rect x="520" y="65" width="275" height="92" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
+    <text x="657" y="95" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Interactive Telugu Assistant</text>
+    <text x="657" y="115" text-anchor="middle" fill="#A1ACBE" font-family="Inter, sans-serif" font-size="10.5">Spelling candidates with edit confidence,</text>
+    <text x="657" y="131" text-anchor="middle" fill="#A1ACBE" font-family="Inter, sans-serif" font-size="10.5">next-word suggestions &amp; grammar flags</text>
+    <text x="657" y="147" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono, monospace" font-size="9.5">Joint team capstone deliverable</text>
+
+    <path d="M 165 98 L 185 98 L 185 59 L 203 59" fill="none" stroke="#64728A" stroke-width="1.3" marker-end="url(#tn-arrow)" />
+    <path d="M 165 126 L 185 126 L 185 161 L 203 161" fill="none" stroke="#5CC8B2" stroke-width="1.6" marker-end="url(#tn-arrow)" />
+    <path d="M 480 59 L 500 59 L 500 95 L 518 95" fill="none" stroke="#64728A" stroke-width="1.3" marker-end="url(#tn-arrow)" />
+    <path d="M 480 161 L 500 161 L 500 128 L 518 128" fill="none" stroke="#5CC8B2" stroke-width="1.6" marker-end="url(#tn-arrow)" />
+  </svg>
+</ArchitectureDiagram>
+
+<h2 id="my-contribution">3. My Contribution: Hybrid Spell Checker &amp; Data Collection</h2>
+
+To preserve honest attribution, the technical breakdown below focuses strictly on the components I researched, curated, and programmed:
+
+1. **Corpus Collection &amp; Normalization:** Gathered Telugu text sources with team data collection workflows and constructed **`1,251,815` clean/perturbed word-correction pairs** partitioned cleanly into **1,236,815 training pairs**, **10,000 validation pairs**, and **5,000 held-out test pairs**.
+2. **Character-Level Tokenization:** Indexed **102 unique Telugu/symbol characters** plus special padding (`vocab_size = 103`), padded to a verified maximum token length of **129**.
+3. **Hybrid Two-Stage Inference Pipeline (`HybridSpellChecker`):** Combined fast deterministic lexical candidate lookup (prefix bucketing + dynamic-programming Levenshtein edit distance) with a neural **Bidirectional LSTM encoder + LSTM decoder with Luong attention (`seq2seq_final.keras`)** to score candidates and rescue high-distortion/OOV words via beam search.
+
+<h2 id="corpus-design">4. Corpus Statistics &amp; Tokenization</h2>
+
+Because Telugu orthographic words frequently share long character prefixes before suffix mutations occur, working at the Unicode codepoint character level (`vocab_size = 103`, `max_len = 129`) avoids unknown-word `<UNK>` fragmentation while remaining compact enough for fast sequential decoding.
+
+- **Total Correction Pairs:** `1,251,815`
+- **Train Pool:** `1,236,815` pairs
+- **Validation Set:** `10,000` pairs
+- **Test Set:** `5,000` pairs
+- **Character Alphabet:** `102` unique characters → `vocab_size = 103` (including pad/delimiter tokens)
+
+<h2 id="architecture-detail">5. Hybrid Levenshtein + BiLSTM Seq2Seq Architecture</h2>
+
+Pure neural sequence-to-sequence models risk hallucinating fluent but unrelated Telugu words when correcting slight typos, while pure edit-distance dictionaries cannot disambiguate tied candidates (`edit distance = 1` or `2`) or recover unseen inflected compounds (`OOV`). The `HybridSpellChecker` pipeline resolves both limits by cascading deterministic filtering into neural context scoring.
+
+<ArchitectureDiagram
+  title="HybridSpellChecker Inference Pipeline (Hemanth Sai Machireddy)"
+  badge="11 SpellChecker_Levenshtein_LSTM.ipynb"
+  caption="Exact TensorFlow/Keras and DP Levenshtein workflow verified from notebook cells: valid lexicon lookup short-circuits clean words, prefix-bucketed edit distance filters 1–2 edit candidates for Seq2Seq ranking, and beam search rescues OOV distortions."
+>
+  <svg viewBox="0 0 820 260" width="100%" role="img" aria-label="HybridSpellChecker flow from input token through clean dictionary shortcut, prefix_len=2 Levenshtein candidate filter, BiLSTM(128) encoder plus LSTM(256) Luong Attention seq2seq scorer, and beam_search_predict fallback">
+    <defs>
+      <marker id="sp-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1ACBE" />
+      </marker>
+    </defs>
+
+    <rect x="20" y="90" width="145" height="78" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
+    <text x="92" y="118" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Input Telugu Token</text>
+    <text x="92" y="138" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">Max len: 129 chars</text>
+    <text x="92" y="153" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9.5">Vocab size: 103</text>
+
+    <rect x="198" y="30" width="215" height="86" rx="8" fill="#13161D" stroke="#5CC8B2" stroke-width="1.5" />
+    <text x="305" y="53" text-anchor="middle" fill="#5CC8B2" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="600">1. Lexical &amp; Prefix DP Filter</text>
+    <text x="305" y="72" text-anchor="middle" fill="#F2F4F8" font-family="Inter, sans-serif" font-size="10.5">Exact match → return immediately</text>
+    <text x="305" y="88" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">prefix_len = 2 bucket index</text>
+    <text x="305" y="103" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">DP Levenshtein max_dist = 1 or 2</text>
+
+    <rect x="198" y="136" width="215" height="102" rx="8" fill="#181C24" stroke="#E5A446" stroke-width="1.5" />
+    <text x="305" y="159" text-anchor="middle" fill="#E5A446" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="600">2. Neural Seq2Seq Architecture</text>
+    <text x="305" y="178" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono, monospace" font-size="9.5">Encoder: Bidirectional(LSTM(128))</text>
+    <text x="305" y="194" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono, monospace" font-size="9.5">Decoder: LSTM(256) + Attention</text>
+    <text x="305" y="210" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">LayerNormalization + TimeDistributed</text>
+    <text x="305" y="226" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9">(name='luong_attention')</text>
+
+    <rect x="455" y="48" width="175" height="162" rx="8" fill="#13161D" stroke="#64728A" stroke-width="1.5" />
+    <text x="542" y="74" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="600">3. Hybrid Decision</text>
+    <text x="542" y="96" text-anchor="middle" fill="#5CC8B2" font-family="Inter, sans-serif" font-size="10.5">Candidates found?</text>
+    <text x="542" y="114" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">Yes → Rank via</text>
+    <text x="542" y="128" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">seq2seq_confidence()</text>
+    <line x1="475" y1="142" x2="610" y2="142" stroke="#272E3B" stroke-width="1" />
+    <text x="542" y="162" text-anchor="middle" fill="#E5A446" font-family="Inter, sans-serif" font-size="10.5">Zero edit candidates?</text>
+    <text x="542" y="180" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">No / OOV → Fallback to</text>
+    <text x="542" y="195" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="9.5">beam_search_predict()</text>
+
+    <rect x="665" y="90" width="135" height="78" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.5" />
+    <text x="732" y="118" text-anchor="middle" fill="#5CC8B2" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Ranked Correction</text>
+    <text x="732" y="138" text-anchor="middle" fill="#F2F4F8" font-family="Inter, sans-serif" font-size="10.5">Suggested Telugu word</text>
+    <text x="732" y="153" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9.5">+ top-k confidence</text>
+
+    <path d="M 165 114 L 181 114 L 181 73 L 196 73" fill="none" stroke="#5CC8B2" stroke-width="1.5" marker-end="url(#sp-arrow)" />
+    <path d="M 165 144 L 181 144 L 181 187 L 196 187" fill="none" stroke="#E5A446" stroke-width="1.5" marker-end="url(#sp-arrow)" />
+    <path d="M 413 73 L 434 73 L 434 108 L 453 108" fill="none" stroke="#5CC8B2" stroke-width="1.5" marker-end="url(#sp-arrow)" />
+    <path d="M 413 187 L 434 187 L 434 148 L 453 148" fill="none" stroke="#E5A446" stroke-width="1.5" marker-end="url(#sp-arrow)" />
+    <line x1="630" y1="129" x2="663" y2="129" stroke="#A1ACBE" stroke-width="1.5" marker-end="url(#sp-arrow)" />
+  </svg>
+</ArchitectureDiagram>
+
+<h3>Implementation Details Verified in Notebook Source</h3>
+
+- **Fast Prefix Bucketing:** Vocabulary entries are indexed by `prefix_len = 2` so dynamic-programming Levenshtein scans (`max_distance=1`, expanding to `2` if empty) only score candidate words sharing a plausible prefix, avoiding full-dictionary brute-force passes.
+- **Encoder–Decoder Attention:** Initialized state vectors pass from `Bidirectional(LSTM(128))` into a 256-unit LSTM decoder augmented with Keras `Attention(name='luong_attention')`, `LayerNormalization`, and `TimeDistributed(Dense(vocab_size))`.
+- **Resilient Fallback (`beam_search_predict`):** When compound inflection or severe multi-character corruption falls outside edit distance `2`, the hybrid wrapper switches from dictionary ranking to generative neural beam-search restoration.
+
+<h2 id="evaluation-audit">6. Qualitative Verification &amp; Metric Discrepancy Disclosure</h2>
+
+An audit of `11 SpellChecker_Levenshtein_LSTM.ipynb` revealed an important verification gap: earlier summary notes outside the notebook cited benchmark numbers (`82.6%`, `~79%`, `~84%`, and `92%` on `N=50`), **yet the committed notebook has no executed accuracy table confirming those numbers**. Specifically, Cell 6 loads pre-trained `seq2seq_final.keras` rather than printing epoch validation curves, and Cell 10 (designed to score `N=50` hybrid vs standalone samples) contains **no saved execution output**.
+
+To maintain strict scientific accuracy, I **omit unverified headline accuracy percentages** from this portfolio and present only the **qualitative restoration examples actually saved in Cell 9 and Cell 11 outputs**.
+
+<MetricTable
+  caption="Verified qualitative Telugu spell-correction examples saved in notebook execution outputs (Cells 9 &amp; 11)"
+  columns={[
+    { header: 'Input Corrupted Word', align: 'left' },
+    { header: 'Restored Target Output', align: 'left' },
+    { header: 'Path / Distortion Observed', align: 'left' },
+  ]}
+  rows={[
+    ['భారదేతశం', 'భారతదేశం', 'Consonant / matra substitution restored via hybrid scoring'],
+    ['పూర్తశచేశాడు', 'పూర్తిచేశాడు', 'Compound inflection character error corrected across morpheme boundary'],
+    ['ప్రణత్నించాయి', 'ప్రయత్నించాయి', 'Multi-consonant verb stem error restored to valid standard form'],
+  ]}
+  note="Captured directly from committed outputs of 11 SpellChecker_Levenshtein_LSTM.ipynb (commit 3d3ceba8). Cell 10 quantitative accuracy cell has no persisted execution output in git."
+/>
+
+<h2 id="limitations">7. Honest Limitations &amp; Key Lessons</h2>
+
+<LimitationPanel
+  title="Evaluation Gaps &amp; Technical Limitations"
+  tone="amber"
+  items={[
+    'Unpersisted quantitative test logs: Cell 6 loaded seq2seq_final.keras directly and Cell 10 N=50 evaluation left no saved output; exact character accuracy and top-1 EM% cannot be claimed until re-executed and logged.',
+    'Prefix-bucketing blind spot: Indexing candidates by prefix_len=2 speeds up DP lookup substantially, but forces typos occurring within the first two characters to depend heavily on the generative beam-search fallback.',
+    'Isolated-token scoring: HybridSpellChecker operates primarily at the single-word level without full sentence-level Telugu transformer context.',
+    'Key lesson: Never carry forward summary accuracy figures from slide decks or unexecuted cells without inspecting persisted notebook outputs—keeping claims strictly tied to committed artifacts builds durable engineering trust.',
+  ]}
+/>
+
+<h2 id="contributions">8. Team Attribution &amp; My Contributions</h2>
+
+<ContributionBlock
+  entries={[
+    {
+      role: 'MachiReddy Hemanth Sai (My Ownership)',
+      detail: 'Telugu data collection and curation (1,251,815 pairs), character tokenizer setup (vocab_size=103), DP Levenshtein candidate index, and TensorFlow/Keras Bidirectional LSTM + Luong Attention HybridSpellChecker (11 SpellChecker_Levenshtein_LSTM.ipynb).',
+    },
+    {
+      role: 'Pappu Meghana (Teammate)',
+      detail: 'Hidden Markov Model (HMM) + N-gram statistical next-word autocompletion module.',
+    },
+    {
+      role: 'Panuganti Bhanu (Teammate)',
+      detail: 'N-gram language model with GRU neural reranker and corpus preprocessing utilities.',
+    },
+    {
+      role: 'Patnam Jahnavi (Teammate)',
+      detail: 'Rule-based / statistical Telugu grammar verification and auxiliary spell checks.',
+    },
+  ]}
+/>
+
+<h2 id="references">9. Source References &amp; Commit Pinning</h2>
+
+<SourceReferences
+  refs={[
+    {
+      label: 'Fork Repository — main (3d3ceba8)',
+      href: 'https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant/tree/3d3ceba82a424c4442840a6b11e5c8ff88e7b7',
+      detail: 'Full 4-module codebase, notebooks, and hybrid spell-checker source',
+    },
+    {
+      label: 'Upstream Team Repository',
+      href: 'https://github.com/BhanuPanuganti/Telugu-Document-Writer-Assistant',
+      detail: 'Original team repository maintained jointly with collaborators',
+    },
+    {
+      label: 'Hybrid Spell Checker Notebook',
+      href: 'https://github.com/hemanth-sai-2203/Telugu-Document-Writer-Assistant/blob/3d3ceba82a424c4442840a6b11e5c8ff88e7b7/11%20SpellChecker_Levenshtein_LSTM.ipynb',
+      detail: 'Contains HybridSpellChecker, 1.25M split, BiLSTM+Luong Attention graph, and Cell 9/11 qualitative outputs',
+    },
+  ]}
+/>

@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-primary: #0C0E12;
+  --color-bg-secondary: #13161D;
+  --color-bg-card: #181C24;
+  --color-bg-elevated: #1F2430;
+
+  --color-text-primary: #F2F4F8;
+  --color-text-secondary: #A1ACBE;
+  --color-text-muted: #7E8A9E;
+
+  --color-accent-amber: #E5A446;
+  --color-accent-jade: #5CC8B2;
+
+  --color-border-subtle: #272E3B;
+  --color-border-focus: #64728A;
+
+  --font-display: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, kbd, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgba(229, 164, 70, 0.25);
+    color: var(--color-text-primary);
+  }
+}
+
+.case-study-prose {
+  color: var(--color-text-secondary);
+  font-size: 0.96875rem;
+  line-height: 1.72;
+}
+
+.case-study-prose h2 {
+  font-family: var(--font-display);
+  color: var(--color-text-primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--color-border-subtle);
+  scroll-margin-top: 5.5rem;
+}
+
+.case-study-prose > section:first-child h2,
+.case-study-prose h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.case-study-prose h3 {
+  font-family: var(--font-display);
+  color: var(--color-text-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1.65rem;
+  margin-bottom: 0.6rem;
+}
+
+.case-study-prose p {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  max-width: 68ch;
+}
+
+.case-study-prose ul,
+.case-study-prose ol {
+  margin-top: 0.5rem;
+  margin-bottom: 1.15rem;
+  padding-left: 1.25rem;
+  max-width: 68ch;
+}
+
+.case-study-prose ul {
+  list-style-type: disc;
+}
+
+.case-study-prose ol {
+  list-style-type: decimal;
+}
+
+.case-study-prose li {
+  margin-bottom: 0.45rem;
+}
+
+.case-study-prose li::marker {
+  color: var(--color-accent-amber);
+}
+
+.case-study-prose strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.case-study-prose code {
+  font-size: 0.84em;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.3rem;
+  padding: 0.12rem 0.35rem;
+}
+
+.case-study-prose pre {
+  margin: 1.1rem 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-secondary);
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+}
+
+.case-study-prose pre code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+.case-study-prose a {
+  color: var(--color-accent-jade);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(92, 200, 178, 0.45);
+}
+
+.case-study-prose a:hover {
+  color: var(--color-text-primary);
+}
+
+.case-study-prose blockquote {
+  margin: 1.15rem 0;
+  padding: 0.85rem 1.1rem;
+  border-left: 2px solid var(--color-accent-amber);
+  background-color: var(--color-bg-secondary);
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

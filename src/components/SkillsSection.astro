@@ -1,0 +1,43 @@
+---
+import { SKILL_GROUPS } from '../data/portfolio';
+---
+
+<section id="skills" class="border-b border-border-subtle bg-bg-secondary/35 py-16 sm:py-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-2xl">
+      <p class="font-mono text-xs font-medium uppercase tracking-wider text-accent-amber">
+        Technical Stack
+      </p>
+      <h2 class="mt-2 font-display text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+        Skills &amp; Verified Tooling
+      </h2>
+      <p class="mt-2.5 text-sm text-text-secondary sm:text-base">
+        Grouped by domain and grounded in implemented repositories, coursework, and deployed applications.
+      </p>
+    </div>
+
+    <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+      {
+        SKILL_GROUPS.map((group) => (
+          <div class="rounded-xl border border-border-subtle bg-bg-card p-6">
+            <h3 class="font-display text-lg font-semibold text-text-primary">
+              {group.title}
+            </h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-text-muted">
+              {group.evidenceNote}
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              {
+                group.skills.map((skill) => (
+                  <span class="rounded-md border border-border-subtle bg-bg-secondary px-3 py-1.5 font-mono text-xs text-text-primary">
+                    {skill}
+                  </span>
+                ))
+              }
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

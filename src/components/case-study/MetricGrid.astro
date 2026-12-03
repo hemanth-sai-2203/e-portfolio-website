@@ -1,0 +1,73 @@
+---
+export interface MetricItem {
+  label: string;
+  value: string;
+  scope: string;
+  baseline?: string;
+  direction?: string;
+  source?: string;
+  tone?: 'neutral' | 'amber' | 'jade';
+}
+
+interface Props {
+  metrics: MetricItem[];
+  columns?: 2 | 3 | 4;
+}
+
+const { metrics, columns = 3 } = Astro.props;
+
+const gridClass =
+  columns === 4
+    ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
+    : columns === 2
+      ? 'grid-cols-1 sm:grid-cols-2'
+      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+---
+
+<div class={`my-6 grid gap-3.5 ${gridClass}`}>
+  {
+    metrics.map((m) => (
+      <div class="rounded-xl border border-border-subtle bg-bg-card p-4">
+        <div class="flex items-start justify-between gap-2">
+          <span class="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+            {m.label}
+          </span>
+          {
+            m.direction && (
+              <span class="shrink-0 rounded bg-bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+                {m.direction}
+              </span>
+            )
+          }
+        </div>
+        <div
+          class:list={[
+            'mt-1.5 font-mono text-lg font-semibold tabular-nums',
+            m.tone === 'amber' && 'text-accent-amber',
+            m.tone === 'jade' && 'text-accent-jade',
+            (!m.tone || m.tone === 'neutral') && 'text-text-primary',
+          ]}
+        >
+          {m.value}
+        </div>
+        <p class="mt-1.5 text-xs leading-snug text-text-secondary">
+          {m.scope}
+        </p>
+        {
+          m.baseline && (
+            <p class="mt-1 font-mono text-[11px] text-text-muted [overflow-wrap:anywhere]">
+              vs {m.baseline}
+            </p>
+          )
+        }
+        {
+          m.source && (
+            <p class="mt-1 font-mono text-[10px] leading-relaxed text-text-muted/90 [overflow-wrap:anywhere]">
+              Source: {m.source}
+            </p>
+          )
+        }
+      </div>
+    ))
+  }
+</div>

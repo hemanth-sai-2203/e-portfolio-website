@@ -1,0 +1,81 @@
+---
+import { SITE } from '../config/site';
+---
+
+<section id="contact" class="bg-bg-secondary/40 py-16 sm:py-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="rounded-xl border border-border-subtle bg-bg-card p-6 sm:p-8">
+      <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+        <div class="max-w-xl">
+          <p class="font-mono text-xs font-medium uppercase tracking-wider text-accent-amber">
+            Resume &amp; Contact
+          </p>
+          <h2 class="mt-2 font-display text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+            Connect for AI/ML, Data Science &amp; Engineering Roles
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-text-secondary sm:text-base">
+            Open to research collaborations, internships, and placement opportunities in deep learning, evidence-grounded AI systems, and data engineering.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-3 sm:min-w-[290px]">
+          <a
+            href={`mailto:${SITE.contact.email}`}
+            class="inline-flex min-h-[44px] items-center justify-between gap-3 rounded-lg border border-border-subtle bg-bg-secondary px-4 py-2.5 text-sm font-medium text-text-primary transition-colors hover:border-border-focus hover:bg-bg-elevated"
+          >
+            <span>{SITE.contact.email}</span>
+            <span class="font-mono text-xs text-accent-jade">Email →</span>
+          </a>
+
+          <div class="grid grid-cols-2 gap-3">
+            <a
+              href={SITE.contact.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-bg-secondary px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:border-border-focus hover:text-text-primary"
+            >
+              <span>GitHub</span>
+              <span aria-hidden="true">↗</span>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+            <a
+              href={SITE.contact.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-bg-secondary px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:border-border-focus hover:text-text-primary"
+            >
+              <span>LinkedIn</span>
+              <span aria-hidden="true">↗</span>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          </div>
+
+          {
+            SITE.resume.isAvailable ? (
+              <a
+                href={SITE.resume.publicPath}
+                download={SITE.resume.filename}
+                class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-accent-amber px-4 py-2.5 text-sm font-semibold text-bg-primary transition-colors hover:bg-accent-amber/90"
+              >
+                <span>Download Resume PDF</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                title={SITE.resume.statusNote}
+                class="inline-flex min-h-[44px] cursor-not-allowed items-center justify-between rounded-lg border border-border-subtle bg-bg-secondary px-4 py-2.5 text-sm font-medium text-text-muted"
+              >
+                <span>Download Resume</span>
+                <span class="rounded bg-bg-elevated px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent-amber">
+                  Pending PDF
+                </span>
+              </button>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

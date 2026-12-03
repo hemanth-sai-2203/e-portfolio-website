@@ -1,0 +1,42 @@
+---
+interface Props {
+  title: string;
+  tone?: 'amber' | 'jade' | 'neutral';
+  items?: string[];
+}
+
+const { title, tone = 'amber', items } = Astro.props;
+---
+
+<aside
+  class="my-6 rounded-xl border border-border-subtle bg-bg-secondary p-5"
+  aria-label={title}
+>
+  <div class="flex items-center gap-2.5">
+    <span
+      class:list={[
+        'h-2 w-2 shrink-0 rounded-full',
+        tone === 'amber' && 'bg-accent-amber',
+        tone === 'jade' && 'bg-accent-jade',
+        tone === 'neutral' && 'bg-text-muted',
+      ]}
+      aria-hidden="true"
+    ></span>
+    <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-text-primary">
+      {title}
+    </h3>
+  </div>
+  {
+    items && items.length > 0 ? (
+      <ul class="mt-3 space-y-2 pl-4 text-sm leading-relaxed text-text-secondary list-disc">
+        {items.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    ) : (
+      <div class="mt-3 text-sm leading-relaxed text-text-secondary">
+        <slot />
+      </div>
+    )
+  }
+</aside>

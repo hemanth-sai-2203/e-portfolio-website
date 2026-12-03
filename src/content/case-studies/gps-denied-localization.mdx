@@ -1,0 +1,230 @@
+---
+slug: gps-denied-localization
+section: research
+sectionLabel: Research
+title: "GPS-Denied Vehicle Localization: IMU Error Compensation and Adaptive Filtering in CARLA"
+subtitle: "Cascaded Physics-Aware LSTM IMU bias correction, 5-state EKF fusion, Error-State LSTM drift compensation, and PPO covariance tuning in Town04."
+category: "Research · State Estimation & Reinforcement Learning"
+status: "Simulation Pipeline · Evaluation Artifacts Pending"
+summary: "A four-stage vehicle localization pipeline built in CARLA 0.9.15 for ~300-step tunnel GPS outages, combining additive LSTM IMU bias compensation, a 5-state Extended Kalman Filter (EKF), an Error-State LSTM corrector, and PPO adaptive Q/R covariance tuning."
+seoTitle: "GPS-Denied Vehicle Localization (EKF + LSTM + PPO) | Hemanth Sai Machireddy"
+seoDescription: "Architecture, run-level dataset design, and EKF covariance bug fixes for GPS-denied vehicle localization in CARLA 0.9.15, with transparent evidence qualification."
+tags:
+  - PyTorch
+  - Extended Kalman Filter
+  - LSTM
+  - PPO RL
+  - CARLA 0.9.15
+repoUrl: https://github.com/hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla
+atAGlance:
+  domain: Autonomous Vehicle State Estimation & Sensor Fusion
+  projectType: Co-Authored Academic Research Project (IIIT Sri City)
+  datasetOrEnv: CARLA 0.9.15 Town04 (~48,000 rows across 6 runs, 20 Hz IMU / 10 Hz GNSS)
+  coreMethods: Physics-Aware LSTM, 5-state EKF, Error-State LSTM, PPO Agent (obs_dim=10)
+  evaluationScope: 5/5 EKF self-tests verified in code; final quantitative CSV/JSON missing from repo
+  myContribution: Co-authored pipeline design, EKF v4 bias-bridge & covariance fix, LSTM & PPO integration
+  collaboratorsOrSupervisor: Co-authored with Srinivasa Rao Komanna; supervised by Dr. Pavan Kumar B N (IIIT Sri City)
+toc:
+  - id: problem
+    label: GPS-Denied Problem
+  - id: architecture
+    label: Cascaded Architecture
+  - id: dataset
+    label: CARLA Setup & Run Split
+  - id: engineering
+    label: Key Engineering Fixes
+  - id: evidence
+    label: Evidence & Self-Test Status
+  - id: limitations
+    label: Limitations & Next Steps
+  - id: contributions
+    label: Attribution & Contributions
+  - id: references
+    label: Source References
+prevCaseStudy:
+  title: Task-Aware Low-Light Image Restoration (DarkIR)
+  href: /research/darkir-low-light
+  category: Research
+nextCaseStudy:
+  title: AP Government Public Finance Intelligence Platform
+  href: /projects/ap-gov-finance-intel
+  category: Engineering
+---
+
+import MetricGrid from '../../components/case-study/MetricGrid.astro';
+import MetricTable from '../../components/case-study/MetricTable.astro';
+import ArchitectureDiagram from '../../components/case-study/ArchitectureDiagram.astro';
+import LimitationPanel from '../../components/case-study/LimitationPanel.astro';
+import ContributionBlock from '../../components/case-study/ContributionBlock.astro';
+import SourceReferences from '../../components/case-study/SourceReferences.astro';
+
+<h2 id="problem">1. The GPS-Denied Localization Problem</h2>
+
+Global Navigation Satellite Systems (GNSS) degrade or drop out completely inside highway tunnels, under overpasses, and in dense urban canyons. During an outage, vehicles fall back on dead reckoning by integrating Inertial Measurement Unit (IMU) accelerations and angular rates.
+
+Because MEMS IMUs exhibit accelerometer biases, gravity leakage from pitch/roll dynamics, and gyroscope yaw-rate drift, double-integrating raw IMU measurements accumulates quadratic positional error over just 10–15 seconds of GPS denial. Classical state estimators such as an Extended Kalman Filter (EKF) smooth noise and track heading bias while GNSS is present, but still drift when GNSS updates stop unless sensor biases and filter covariances adapt properly.
+
+<h2 id="architecture">2. Implemented Four-Stage Architecture</h2>
+
+Inspection of `ekf.py`, `ekf_physics.py`, `lstm/train_lstm_locator.py`, and `rl_agent.py` confirms an exact **5-state Extended Kalman Filter (EKF)** (`[x, y, v, ψ, b_ψ]`)—not an Unscented or Adaptive UKF—paired with three learned modules:
+
+<ArchitectureDiagram
+  title="Cascaded EKF + LSTM + PPO Localization Pipeline"
+  badge="5-State EKF · 20 Hz"
+  caption="IMU bias predictions are added to corrected IMU inputs (v4 additive bridge), fused inside a 5-state EKF whose Q/R scales are modulated by a 10-observation PPO agent, and refined by an Error-State LSTM predicting Δ(error_x, error_y)."
+>
+  <svg viewBox="0 0 680 210" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full min-w-[520px]" role="img" aria-label="Four-stage localization diagram: IMU inputs to Physics LSTM bias predictor, 5-state EKF with PPO Q/R tuning, and Error-State LSTM position correction">
+    <rect x="10" y="24" width="122" height="58" rx="8" fill="#181C24" stroke="#272E3B" stroke-width="1.4" />
+    <text x="71" y="49" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="600">IMU (20 Hz)</text>
+    <text x="71" y="67" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="9">ax, ay, wz</text>
+
+    <path d="M132 53 H158" stroke="#64728A" stroke-width="1.5" />
+    <polygon points="158,49 166,53 158,57" fill="#64728A" />
+
+    <rect x="168" y="20" width="142" height="66" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.4" />
+    <text x="239" y="44" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="600">1. Bias LSTM (v4)</text>
+    <text x="239" y="62" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">a_fwd = ax_corr + bias</text>
+    <text x="239" y="76" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="8.5">SEQ_LEN=40 · 64→32</text>
+
+    <path d="M310 53 H338" stroke="#64728A" stroke-width="1.5" />
+    <polygon points="338,49 346,53 338,57" fill="#64728A" />
+
+    <rect x="348" y="20" width="150" height="66" rx="8" fill="#181C24" stroke="#E5A446" stroke-width="1.4" />
+    <text x="423" y="44" text-anchor="middle" fill="#E5A446" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="600">2. 5-State EKF</text>
+    <text x="423" y="62" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="9">[x, y, v, ψ, b_ψ]</text>
+    <text x="423" y="76" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="8.5">GNSS update when OK</text>
+
+    <path d="M498 53 H526" stroke="#64728A" stroke-width="1.5" />
+    <polygon points="526,49 534,53 526,57" fill="#64728A" />
+
+    <rect x="536" y="20" width="134" height="66" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.4" />
+    <text x="603" y="44" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="600">3. Error-State LSTM</text>
+    <text x="603" y="62" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">Predicts Δ(err_x, err_y)</text>
+    <text x="603" y="76" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="8.5">SEQ_LEN=60 · 10 feats</text>
+
+    <rect x="348" y="132" width="150" height="58" rx="8" fill="#13161D" stroke="#272E3B" stroke-width="1.3" />
+    <text x="423" y="156" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="600">4. PPO Adaptive Agent</text>
+    <text x="423" y="173" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9">obs=10 → δQ, δR scales</text>
+
+    <path d="M423 132 V94" stroke="#E5A446" stroke-width="1.4" stroke-dasharray="4 3" />
+    <polygon points="419,94 423,86 427,94" fill="#E5A446" />
+
+    <rect x="10" y="132" width="180" height="58" rx="8" fill="#13161D" stroke="#272E3B" stroke-width="1.2" />
+    <text x="100" y="156" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono Variable, monospace" font-size="9.5">GNSS (10 Hz, ~1m std)</text>
+    <text x="100" y="173" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono Variable, monospace" font-size="8.5">Denied in Town04 tunnel</text>
+    <path d="M190 161 H338" stroke="#64728A" stroke-width="1.2" stroke-dasharray="3 3" />
+  </svg>
+</ArchitectureDiagram>
+
+1. **IMU Bias Predictor (`LSTMDriftPredictor`, `ekf.py`):** 2-layer LSTM (`64 → 32`, `SEQ_LEN = 40`, LayerNorm + Dropout `0.3`) predicts `(bias_fwd, bias_lat)`. A `v4` bridge guard (`output_is_bias=True`) enforces additive correction (`a_fwd = ax_corr + bias_fwd`) rather than replacing IMU readings outright.
+2. **5-State Adaptive EKF (`AdaptiveEKF`, `ekf.py`):** Propagates `[x, y, v, ψ, b_ψ]` at `dt = 0.05 s` (20 Hz), applies GNSS position updates when satellite lock holds, and inflates process noise (`GPS_DENIED_Q_SCALE = [1, 1, 4, 4, 1]`) inside GPS-denial zones.
+3. **Error-State LSTM Locator (`ErrorStateLSTM`, `lstm/train_lstm_locator.py`):** Consumes `60`-step (3 s) windows of 10 EKF/IMU/attitude features (`ekf_v, ekf_psi, ax_corr, ay_corr, wz, pos_std_x, pos_std_y, gps_denied, pitch_deg, roll_deg`) and predicts stationary per-step error deltas `Δ(gt_pos − ekf_pos)`.
+4. **PPO Covariance Tuner (`PPOAgent`, `rl_agent.py`):** Actor-critic agent (`obs_dim = 10`, `action_dim = 2` bounded to `[-0.5, 0.5]`, `γ = 0.99`, `λ = 0.95`, `clip = 0.2`) observing EKF innovations, uncertainty, time since GNSS, current `Q`/`R` scales, and LSTM disagreement/readiness (`|lstm_bias| / 5.0`, `lstm_ready`).
+
+<h2 id="dataset">3. Simulation Environment &amp; Run-Level Split</h2>
+
+All data was collected inside **CARLA 0.9.15** on `Town04` using a simulated Tesla Model 3 autopilot (`target_speed = 30 km/h`, synchronous 20 Hz tick `0.05 s`) traversing a highway tunnel (`GPS_DENIAL_ZONES = [(-130.0, 140.0, -35.0, 65.0)]` plus OpenDRIVE `z < -1.0` detection) for ~300-step (~15 s) denial segments.
+
+<MetricTable
+  caption="Run-level dataset split in lstm/train_lstm_locator.py (zero cross-run window leakage)"
+  columns={[
+    'Split Partition',
+    'CARLA Runs',
+    'Purpose',
+    'Leakage Safeguards',
+  ]}
+  rows={[
+    ['Training Set', 'Runs [0, 1, 2, 3]', 'Fit scalers, IMU bias LSTM, Error-State LSTM (tunnel loss weight 3.0×)', 'Run-boundary guard skips windows crossing run_id boundaries'],
+    ['Validation Set', 'Run [4]', 'Early stopping (patience=20) & hyperparameter selection', 'Uses training-fit DataPreprocessor statistics only'],
+    ['Test Set', 'Run [5]', 'Held-out evaluation run (offline EKF & locator assessment)', 'Completely isolated from training/validation runs'],
+  ]}
+  note="Source: lstm/train_lstm_locator.py (lines 71–73, 169–186) and carla_implementation/carla_config.py. No real-vehicle or non-CARLA field data has been tested."
+/>
+
+<h2 id="engineering">4. Key Engineering Fixes Verified in Code</h2>
+
+- **Symmetrized Covariance Bug Fix (`ekf.py` lines 29–37):** An earlier EKF covariance update wrote `0.5 * (F @ P @ F.T + Q + ...) / 2`, which divided by `4` instead of `2` due to operator precedence, under-inflating `P` by `4×` per step and causing overconfident covariance during tunnel dead-reckoning. Fixed to `M = F @ P @ F.T + Q; P = 0.5 * (M + M.T)`.
+- **Additive Bias vs Absolute Replacement (`ekf.py` lines 8–28):** Switched LSTM integration from replacing `ax_corr` completely (`v3`) to predicting residual bias (`v4`), preserving raw IMU measurements as a physical fallback floor and rejecting incompatible `v3` checkpoints at load time.
+- **Stationary Delta Targets &amp; Run Guards (`train_lstm_locator.py` lines 155–182):** Computes `current − prev` positional error in raw meters before normalizing, and skips sequence windows spanning adjacent runs.
+
+<h2 id="evidence">5. Evidence &amp; Verification Status</h2>
+
+<LimitationPanel
+  title="Evidence Status Note — Evaluation Artifacts Unavailable in Public Repo"
+  tone="amber"
+  items={[
+    'No committed quantitative CSV/JSON evaluation output: Although external README summary text claims strong tunnel drift reduction, the repository results/ directory currently contains only a .gitkeep placeholder.',
+    'Unverified summary metrics excluded: Because no committed Run 5 comparison table or evaluation log exists in the public repository, summary percentage or final meter-error figures without reproducible artifact backing are omitted from this portfolio.',
+    'Documented self-test outputs only: The repository README documents 5/5 EKF unit self-tests passing in ekf.py (Road mean 0.44 m, Tunnel final 13.04 m, positive-definite covariance trace growing 2.81 → 7402.34 during denial). These are unit/sanity checks rather than a benchmark across all four stages.',
+  ]}
+/>
+
+<MetricGrid
+  columns={3}
+  metrics={[
+    { label: 'EKF Self-Test (Road)', value: '0.44 m mean', scope: 'Documented ekf.py self-test sanity output (not held-out benchmark)', source: 'README.md', tone: 'neutral' },
+    { label: 'EKF Self-Test (Tunnel)', value: '13.04 m final', scope: 'Documented ekf.py self-test with P trace 2.81 → 7402.34', source: 'README.md', tone: 'neutral' },
+    { label: 'Published Final Run-5 CSV', value: 'Not Committed', scope: 'results/ contains .gitkeep; unverified aggregate drift figures omitted', source: 'results/.gitkeep', tone: 'amber' },
+  ]}
+/>
+
+<h2 id="limitations">6. Limitations &amp; Remaining Work</h2>
+
+- **Simulation-only validation:** All sensor noise models (`noise_accel_stddev = 0.01 m/s²`, `noise_gyro_stddev = 0.005 rad/s`, `GNSS_NOISE_STD = 1.0 m`) and tunnel trajectories come from CARLA 0.9.15 `Town04` with a single vehicle blueprint at `30 km/h`—no real-vehicle IMU/GNSS logs or multi-town evaluations (`Town03`, `Town05`) exist yet.
+- **Missing committed evaluation report:** Committing the generated Run 5 comparison table (`Baseline EKF` vs `Physics LSTM-EKF` vs `Error-State Locator` vs `PPO-Adaptive EKF`) and trajectory plots to `results/` is required before claiming quantitative drift reductions.
+- **No visual/LiDAR odometry anchor:** During extended outages, IMU-only dead reckoning remains susceptible to long-horizon drift without camera or LiDAR odometry updates.
+
+<h2 id="contributions">7. Attribution &amp; Contributions</h2>
+
+<ContributionBlock
+  entries={[
+    {
+      role: 'Co-Author (Hemanth Sai Machireddy)',
+      detail: 'Co-designed and implemented the 4-stage CARLA localization pipeline, EKF v4 additive bias bridge, covariance symmetrization fix, Error-State LSTM training guards, and PPO observation extensions.',
+    },
+    {
+      role: 'Co-Author (Srinivasa Rao Komanna)',
+      detail: 'Collaborated on data collection, pipeline development, and CARLA Town04 experimentation (S20230030386).',
+    },
+    {
+      role: 'Academic Supervision',
+      detail: 'Supervised by Dr. Pavan Kumar B N, Assistant Professor, IIIT Sri City.',
+    },
+    {
+      role: 'Simulation Platform',
+      detail: 'Built using CARLA Simulator 0.9.15 (MIT License) with PyTorch.',
+    },
+  ]}
+/>
+
+<h2 id="references">8. Source References</h2>
+
+<SourceReferences
+  refs={[
+    {
+      label: 'hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla (commit 55288508)',
+      href: 'https://github.com/hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla/tree/552885085577124f59ad34ad5c52333a835630d6',
+      detail: 'Full localization repository (Python 3.7 / CARLA 0.9.15).',
+    },
+    {
+      label: 'ekf.py',
+      href: 'https://github.com/hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla/blob/552885085577124f59ad34ad5c52333a835630d6/ekf.py',
+      detail: '5-state AdaptiveEKF, covariance update bug fix, and v4 additive LSTMBridge.',
+    },
+    {
+      label: 'lstm/train_lstm_locator.py',
+      href: 'https://github.com/hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla/blob/552885085577124f59ad34ad5c52333a835630d6/lstm/train_lstm_locator.py',
+      detail: 'Error-State LSTM locator, run-level [0..3]/[4]/[5] split, and delta-target normalization.',
+    },
+    {
+      label: 'rl_agent.py',
+      href: 'https://github.com/hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla/blob/552885085577124f59ad34ad5c52333a835630d6/rl_agent.py',
+      detail: 'PPO Actor-Critic agent (obs_dim=10, action_dim=2 for δQ and δR).',
+    },
+    {
+      label: 'carla_implementation/carla_config.py',
+      href: 'https://github.com/hemanth-sai-2203/rl-adaptive-ekf-lstm-localization-gps-denied-carla/blob/552885085577124f59ad34ad5c52333a835630d6/carla_implementation/carla_config.py',
+      detail: 'Town04 tunnel coordinates, 20 Hz IMU / 10 Hz GNSS noise configuration, and episode parameters.',
+    },
+  ]}
+/>

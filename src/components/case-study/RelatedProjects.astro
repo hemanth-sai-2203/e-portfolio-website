@@ -1,0 +1,98 @@
+---
+interface NavLink {
+  title: string;
+  href: string;
+  category: string;
+}
+
+interface Props {
+  section: 'research' | 'projects';
+  sectionLabel: string;
+  repoUrl: string;
+  liveDemoUrl?: string;
+  prev?: NavLink;
+  next?: NavLink;
+}
+
+const { section, sectionLabel, repoUrl, liveDemoUrl, prev, next } = Astro.props;
+const backHref = section === 'research' ? '/#research' : '/#projects';
+---
+
+<nav aria-label="Case study footer navigation" class="mt-14 border-t border-border-subtle pt-10">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <a
+      href={backHref}
+      class="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border-subtle bg-bg-secondary px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:border-border-focus hover:bg-bg-elevated"
+    >
+      <span aria-hidden="true">←</span>
+      <span>Back to {sectionLabel}</span>
+    </a>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <a
+        href={repoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border-subtle bg-bg-card px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:border-border-focus hover:bg-bg-elevated"
+      >
+        <span>GitHub Repository</span>
+        <span aria-hidden="true">↗</span>
+        <span class="sr-only">(opens in a new tab)</span>
+      </a>
+
+      {
+        liveDemoUrl && (
+          <a
+            href={liveDemoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-accent-jade/45 bg-accent-jade/12 px-4 py-2 text-sm font-medium text-accent-jade transition-colors hover:border-accent-jade hover:bg-accent-jade/20"
+          >
+            <span>Live Demo</span>
+            <span aria-hidden="true">↗</span>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    (prev || next) && (
+      <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {
+          prev ? (
+            <a
+              href={prev.href}
+              class="group rounded-xl border border-border-subtle bg-bg-card p-4 transition-colors hover:border-border-focus"
+            >
+              <span class="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+                ← Previous · {prev.category}
+              </span>
+              <div class="mt-1 font-display text-base font-semibold text-text-primary group-hover:text-accent-amber">
+                {prev.title}
+              </div>
+            </a>
+          ) : (
+            <div />
+          )
+        }
+        {
+          next && (
+            <a
+              href={next.href}
+              class="group rounded-xl border border-border-subtle bg-bg-card p-4 text-left transition-colors hover:border-border-focus sm:text-right"
+            >
+              <span class="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+                Next · {next.category} →
+              </span>
+              <div class="mt-1 font-display text-base font-semibold text-text-primary group-hover:text-accent-amber">
+                {next.title}
+              </div>
+            </a>
+          )
+        }
+      </div>
+    )
+  }
+</nav>

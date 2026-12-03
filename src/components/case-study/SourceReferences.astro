@@ -1,0 +1,35 @@
+---
+export interface SourceRef {
+  label: string;
+  href: string;
+  detail?: string;
+}
+
+interface Props {
+  refs: SourceRef[];
+}
+
+const { refs } = Astro.props;
+---
+
+<ul class="my-6 divide-y divide-border-subtle rounded-xl border border-border-subtle bg-bg-card">
+  {
+    refs.map((ref) => (
+      <li class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <a
+            href={ref.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-accent-jade transition-colors hover:text-text-primary"
+          >
+            <span class="break-all">{ref.label}</span>
+            <span aria-hidden="true">↗</span>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+          {ref.detail && <p class="mt-0.5 text-xs text-text-muted">{ref.detail}</p>}
+        </div>
+      </li>
+    ))
+  }
+</ul>

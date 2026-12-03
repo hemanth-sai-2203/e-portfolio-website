@@ -1,0 +1,303 @@
+---
+slug: ap-gov-finance-intel
+section: projects
+sectionLabel: Projects
+title: "AP Government Public Finance Intelligence Platform"
+subtitle: "Hybrid SQL + Vector RAG architecture with shifted-font PDF decoding, double-counting safeguards, and circuit-breaker fallback across Andhra Pradesh budget documents."
+category: "Engineering · Applied GenAI & Data Systems"
+status: "Deployed Platform & Retrieval Audit"
+summary: "An end-to-end financial intelligence platform combining deterministic SQL aggregation on PostgreSQL with Weaviate hybrid search and shifted-font PDF unscrambling across 65,653 indexed document chunks, deployed with explicit audit documentation of evaluation and reranker discrepancies."
+seoTitle: "AP Government Public Finance Intelligence Platform — Case Study | Hemanth Sai Machireddy"
+seoDescription: "Engineering case study of the AP Government Public Finance Intelligence Platform covering FastAPI query routing, PostgreSQL double-counting safeguards, Weaviate hybrid RAG, live retrieval benchmarks, and audit findings."
+tags:
+  - FastAPI
+  - PostgreSQL
+  - Weaviate
+  - Hybrid RAG
+  - Gemini
+  - PyMuPDF
+repoUrl: https://github.com/hemanth-sai-2203/ap-gov-finance-intel
+liveDemoUrl: https://ap-gov-finance-intel.onrender.com/
+atAGlance:
+  domain: Applied GenAI, Financial Information Retrieval & SQL Routing
+  projectType: Solo Deployed Full-Stack Intelligence System
+  datasetOrEnv: AP Budget & Finance Documents (65,653 Weaviate vectors; ~220 structured SQL rows; 780 PDFs on disk vs 590 documented)
+  coreMethods: Heuristic Query Router, PostgreSQL SQL Engine, Weaviate BM25+Vector Hybrid Search (alpha=0.65), Shifted-Font PDF Decoder, Gemini Synthesis
+  evaluationScope: 10-query retrieval benchmark (8 answerable + 2 excluded) on main & phase-1-rag-reliability + GitHub Actions mocked CI
+  myContribution: Designed and built the full ingestion pipeline, SQL double-counting engine, hybrid search & circuit breaker, FastAPI UI, evaluation harness, and honest RAG audit
+toc:
+  - id: overview
+    label: Problem & Domain Context
+  - id: architecture
+    label: Runtime Architecture
+  - id: sql-guards
+    label: SQL Safety & Double-Counting Guards
+  - id: corpus-audit
+    label: Corpus Decoding & Audit Findings
+  - id: benchmarks
+    label: Retrieval Benchmarks & Discrepancies
+  - id: validation
+    label: Testing & CI Scope
+  - id: limitations
+    label: Honest Limitations & Lessons
+  - id: contributions
+    label: Attribution & Contributions
+  - id: references
+    label: Source References
+prevCaseStudy:
+  title: GPS-Denied Autonomous Vehicle Localization
+  href: /research/gps-denied-localization
+  category: Research
+nextCaseStudy:
+  title: EnergySense India
+  href: /projects/energysense-india
+  category: Engineering
+---
+
+import MetricGrid from '../../components/case-study/MetricGrid.astro';
+import MetricTable from '../../components/case-study/MetricTable.astro';
+import ArchitectureDiagram from '../../components/case-study/ArchitectureDiagram.astro';
+import LimitationPanel from '../../components/case-study/LimitationPanel.astro';
+import ContributionBlock from '../../components/case-study/ContributionBlock.astro';
+import SourceReferences from '../../components/case-study/SourceReferences.astro';
+
+<h2 id="overview">1. Problem &amp; Domain Context</h2>
+
+Public budget releases, white papers, and Government Orders (GOs) published by state finance departments mix narrative policy text with dense multi-year allocation tables. Standard vector-only RAG pipelines frequently fail on these documents for two distinct reasons: semantic similarity search retrieves topically related paragraphs instead of exact fiscal-year totals, and summing every department row alongside macro budget summaries causes silent **double-counting**.
+
+To solve both problems reliably in a single query interface, I built the **AP Government Public Finance Intelligence Platform**: a hybrid FastAPI system backed by structured PostgreSQL fiscal records on Supabase, a Weaviate Cloud vector + BM25 index (`GovIntelDocument`), a custom shifted-font PDF unscrambler (`text_decoder.py`), and Gemini synthesis with deterministic fallback templates.
+
+<MetricGrid
+  columns={4}
+  metrics={[
+    {
+      label: 'Indexed Chunks',
+      value: '65,653',
+      scope: 'Weaviate GovIntelDocument (768-dim BGE-base)',
+      direction: 'Production Index',
+      tone: 'jade',
+    },
+    {
+      label: 'Hit Rate @ 5',
+      value: '100.0%',
+      scope: '8/8 answerable queries on main live benchmark',
+      baseline: 'alpha = 0.65 hybrid',
+      tone: 'jade',
+    },
+    {
+      label: 'Recall @ 5',
+      value: '0.8750',
+      scope: 'Committed main JSON (native hybrid, reranker off)',
+      baseline: 'MRR@10: 0.6250 | nDCG@10: 0.7202',
+      tone: 'neutral',
+    },
+    {
+      label: 'Warm Retrieval Latency',
+      value: '580–710 ms',
+      scope: 'Phase 4 E2E warm path (vs 11,460.8 ms cold JSON mean)',
+      baseline: 'Cold start includes BGE model init',
+      tone: 'amber',
+    },
+  ]}
+/>
+
+<h2 id="architecture">2. Active Runtime Architecture</h2>
+
+While the repository contains a prototype `langgraph_workflow.py` file and documentation references to Streamlit, the **verified runtime** served by `app/main.py` on Render uses a lightweight **FastAPI** server delivering a custom HTML/JavaScript frontend (`app/ui/index.html`) directly over HTTP. Every incoming user query flows through `app/core/query_pipeline.py` and dispatches across five explicit modes rather than an autonomous agent loop.
+
+<ArchitectureDiagram
+  title="Hybrid SQL + Vector Routing &amp; Circuit-Breaker Architecture"
+  badge="app/main.py → query_pipeline.py"
+  caption="Verified runtime flow in main (f711a206): heuristic query routing dispatches structured fiscal queries to PostgreSQL and narrative policy queries to Weaviate hybrid search, with automatic PostgreSQL trigram/keyword fallback if Weaviate is unavailable."
+>
+  <svg viewBox="0 0 820 315" width="100%" role="img" aria-label="AP Finance Platform query pipeline from FastAPI UI through heuristic router to PostgreSQL SQL engine, Weaviate GovIntelDocument hybrid index, circuit-breaker fallback, and Gemini synthesis">
+    <defs>
+      <marker id="ap-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1ACBE" />
+      </marker>
+    </defs>
+
+    <rect x="20" y="105" width="145" height="90" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
+    <text x="92" y="132" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">FastAPI + Web UI</text>
+    <text x="92" y="152" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">app/main.py</text>
+    <text x="92" y="168" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="10">app/ui/index.html</text>
+    <text x="92" y="183" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono, monospace" font-size="9">No Streamlit in runtime</text>
+
+    <rect x="195" y="95" width="160" height="110" rx="8" fill="#13161D" stroke="#E5A446" stroke-width="1.5" />
+    <text x="275" y="120" text-anchor="middle" fill="#E5A446" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">route_query()</text>
+    <text x="275" y="138" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">query_pipeline.py</text>
+    <text x="275" y="158" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono, monospace" font-size="9.5">CATALOG | SQL | RAG</text>
+    <text x="275" y="174" text-anchor="middle" fill="#F2F4F8" font-family="JetBrains Mono, monospace" font-size="9.5">HYBRID | COMPARISON</text>
+    <text x="275" y="192" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Deterministic pattern rules</text>
+
+    <rect x="395" y="20" width="210" height="82" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.5" />
+    <text x="500" y="44" text-anchor="middle" fill="#5CC8B2" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">PostgreSQL SQL Engine</text>
+    <text x="500" y="62" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">sql_engine.py (~220 fiscal rows)</text>
+    <text x="500" y="79" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Macro-outlay priority prevents</text>
+    <text x="500" y="93" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">department sum double-counting</text>
+
+    <rect x="395" y="118" width="210" height="82" rx="8" fill="#181C24" stroke="#5CC8B2" stroke-width="1.5" />
+    <text x="500" y="142" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Weaviate Hybrid Search</text>
+    <text x="500" y="160" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono, monospace" font-size="10">GovIntelDocument (65,653 vecs)</text>
+    <text x="500" y="177" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">BAAI/bge-base-en-v1.5 + BM25</text>
+    <text x="500" y="191" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9.5">alpha = 0.65 | top_k configurable</text>
+
+    <rect x="395" y="216" width="210" height="78" rx="8" fill="#13161D" stroke="#64728A" stroke-dasharray="4 3" stroke-width="1.5" />
+    <text x="500" y="239" text-anchor="middle" fill="#E5A446" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="600">Circuit-Breaker Fallback</text>
+    <text x="500" y="257" text-anchor="middle" fill="#A1ACBE" font-family="JetBrains Mono, monospace" font-size="10">postgres_hybrid_search()</text>
+    <text x="500" y="274" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">Engages automatically on Weaviate</text>
+    <text x="500" y="287" text-anchor="middle" fill="#7E8A9E" font-family="Inter, sans-serif" font-size="10">timeout or cluster outage</text>
+
+    <rect x="645" y="95" width="155" height="110" rx="8" fill="#181C24" stroke="#64728A" stroke-width="1.5" />
+    <text x="722" y="122" text-anchor="middle" fill="#F2F4F8" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Grounded Synthesis</text>
+    <text x="722" y="141" text-anchor="middle" fill="#5CC8B2" font-family="JetBrains Mono, monospace" font-size="10">Gemini LLM</text>
+    <text x="722" y="160" text-anchor="middle" fill="#A1ACBE" font-family="Inter, sans-serif" font-size="10.5">+ Deterministic briefing</text>
+    <text x="722" y="175" text-anchor="middle" fill="#A1ACBE" font-family="Inter, sans-serif" font-size="10.5">template fallback</text>
+    <text x="722" y="193" text-anchor="middle" fill="#7E8A9E" font-family="JetBrains Mono, monospace" font-size="9">Cited sources &amp; figures</text>
+
+    <line x1="165" y1="150" x2="193" y2="150" stroke="#A1ACBE" stroke-width="1.5" marker-end="url(#ap-arrow)" />
+    <path d="M 355 122 L 375 122 L 375 61 L 393 61" fill="none" stroke="#5CC8B2" stroke-width="1.5" marker-end="url(#ap-arrow)" />
+    <line x1="355" y1="159" x2="393" y2="159" stroke="#A1ACBE" stroke-width="1.5" marker-end="url(#ap-arrow)" />
+    <path d="M 355 182 L 375 182 L 375 255 L 393 255" fill="none" stroke="#64728A" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#ap-arrow)" />
+    <path d="M 605 61 L 625 61 L 625 125 L 643 125" fill="none" stroke="#5CC8B2" stroke-width="1.5" marker-end="url(#ap-arrow)" />
+    <line x1="605" y1="159" x2="643" y2="159" stroke="#A1ACBE" stroke-width="1.5" marker-end="url(#ap-arrow)" />
+    <path d="M 605 255 L 625 255 L 625 182 L 643 182" fill="none" stroke="#64728A" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#ap-arrow)" />
+  </svg>
+</ArchitectureDiagram>
+
+<h3>Query Modes Implemented in <code>app/core/query_pipeline.py</code></h3>
+
+- **<code>CATALOG</code>:** Queries <code>DocumentModel</code> metadata when the user asks what budget years, departments, or documents exist in the corpus.
+- **<code>SQL</code>:** Dispatches quantitative aggregation queries directly to <code>sql_engine.py</code> rather than relying on vector top-k snippets.
+- **<code>RAG</code>:** Uses Weaviate native hybrid search (dense 768-dim <code>BAAI/bge-base-en-v1.5</code> embeddings fused with BM25 lexical matching at <code>alpha=0.65</code>).
+- **<code>HYBRID</code> &amp; <code>COMPARISON</code>:** Combines deterministic SQL figures with narrative document context and multi-year comparison formatting before synthesis.
+
+<h2 id="sql-guards">3. SQL Safety &amp; Double-Counting Prevention</h2>
+
+Financial budget PDFs routinely publish macro totals (e.g., Total Budget Outlay, Revenue Expenditure, Capital Expenditure) alongside individual department demands within the same dataset. A naive `SUM(amount)` over `FinancialRecordModel` silently sums both hierarchy levels and produces multi-fold inflation.
+
+In `app/core/sql_engine.py`:
+
+- **Hierarchy-aware aggregation (`get_total_budget_by_year`):** Prioritizes top-level macro outlay records before falling back to disaggregated departmental rows so totals never mix summary and child rows.
+- **Department isolation (`get_department_allocation`):** Uses parameterized SQLAlchemy queries keyed on normalized fiscal year (`FY` standardization) and category filters across the extracted structured table subset (~220 verified rows tested by `tests/test_sql_extracted.py`).
+- **Deterministic fallback synthesis:** When `GEMINI_API_KEY` is unavailable or quota-limited, the system still returns structured SQL tables and cited document excerpts via a deterministic template instead of failing silently.
+
+<h2 id="corpus-audit">4. Corpus Decoding &amp; Engineering Audit Clarifications</h2>
+
+State-level PDF publications frequently suffer from broken font-encoding (`ToUnicode CMap`) tables where copy-pasting produces garbled ASCII shifts. The ingestion pipeline integrates a custom shifted-font unscrambler (`text_decoder.py`) alongside LangChain's `PyMuPDFLoader` and `RecursiveCharacterTextSplitter` before embedding into Weaviate Cloud.
+
+During Phase 1 reliability engineering, I conducted a full code-vs-documentation audit documented in `RAG_AUDIT_REPORT.md` inside the repository. Surfacing those exact findings here avoids overstating what runs in production:
+
+- **Corpus size variance:** Local ingestion storage holds **780 PDF files** on disk (`127` budget-category files plus `653` scraped files), whereas earlier README documentation cited **590+ PDFs**.
+- **Chunking parameters:** Production ingestion in `splitter.py` splits text with `chunk_size=2000, chunk_overlap=400`, rather than the smaller `1000 / 200` values described in earlier documentation.
+- **LangGraph status:** Although `langgraph_workflow.py` exists in the repository as an exploratory graph module, **`app/main.py` does not invoke LangGraph**; production routing runs deterministically through `query_pipeline.py`. LangChain document loaders and splitters *are* actively used during ingestion.
+- **Reranker and RRF bypass in production:** In `main` (`app/core/config.py`), `USE_LOCAL_RERANKER` defaults to `False` and `sentence-transformers` is omitted from `requirements.txt` to stay within Render memory limits. Weaviate performs native hybrid fusion (`alpha=0.65`), bypassing `reciprocal_rank_fusion()` on the hot path.
+- **UI framework clarification:** Early architectural notes referenced Streamlit, whereas the deployed production application serves pure **HTML/JavaScript directly from FastAPI** (`app/ui/index.html`).
+
+<h2 id="benchmarks">5. Retrieval Benchmarks &amp; Cross-Branch Discrepancies</h2>
+
+To measure retrieval quality empirically without hand-picked examples, `tests/test_retrieval_benchmark.py` and `data/evaluation/results/live_retrieval_benchmark_results.json` evaluate **10 structured domain queries** against the live 65,653-vector Weaviate index (`top_k=5`, candidate pool `30`). As required by strict ground-truth filtering, **2 unanswerable/negative queries are excluded** from denominator scoring, leaving **8 answerable gold-reference queries**.
+
+One important discrepancy exists between branches: the committed JSON on `main` (`f711a206`) reports **native Weaviate hybrid search without cross-encoder reranking** under cold-start latency overhead, whereas the `phase-1-rag-reliability` branch (`38d32865`) README reports higher MRR/nDCG and warm 720 ms latency from its evaluation pass. Both sets are documented side by side below.
+
+<MetricTable
+  caption="Live retrieval benchmark comparison across main (committed JSON) and phase-1-rag-reliability"
+  columns={[
+    { header: 'Artifact / Branch', align: 'left' },
+    { header: 'Hit Rate @ 5', align: 'right' },
+    { header: 'Recall @ 5', align: 'right' },
+    { header: 'MRR @ 10', align: 'right' },
+    { header: 'nDCG @ 10', align: 'right' },
+    { header: 'Retrieval Latency', align: 'right' },
+  ]}
+  highlightRowIndex={0}
+  rows={[
+    [
+      'main committed JSON (Native Hybrid, alpha=0.65, reranker OFF)',
+      '100.0% (8/8)',
+      '0.8750',
+      '0.6250',
+      '0.7202',
+      '11,460.8 ms (cold)',
+    ],
+    [
+      'Phase 4 E2E Validation Report (warm retrieval path)',
+      '—',
+      '—',
+      '—',
+      '—',
+      '580–710 ms (warm)',
+    ],
+    [
+      'phase-1-rag-reliability README (branch benchmark summary)',
+      '100.0%',
+      '—',
+      '0.8750',
+      '0.8774',
+      '720 ms (warm)',
+    ],
+  ]}
+  note="Committed main benchmark file: data/evaluation/results/live_retrieval_benchmark_results.json (2026-11-26, 8 answerable + 2 excluded unanswerable queries, top_k=5, pool=30). Cold mean latency reflects initial BGE embedding initialization."
+/>
+
+<h2 id="validation">6. Testing &amp; CI Scope</h2>
+
+- **GitHub Actions CI (<code>.github/workflows/test.yml</code>):** Automated suite running across **Python 3.11 and 3.12**. CI Runs 1 and 2 failed while resolving import-time heavy dependencies (`sentence_transformers` optional path); **Run 3 passed** after mocking `sentence_transformers` via `sys.modules` along with mocked `DATABASE_URL` (SQLite substitute), `WEAVIATE_URL`, and `GEMINI_API_KEY`.
+- **Phase 4 E2E Validation Report:** Records **33/33 unit and integration tests passing** locally against structured SQL aggregation (`test_sql_extracted.py`), query routing, security guards, and fallback behaviors.
+- **Production reachability:** Verified HTTP 200 on the deployed Render URL (`https://ap-gov-finance-intel.onrender.com/`) after a 57.4 s cold start during portfolio deployment checks.
+
+<h2 id="limitations">7. Honest Limitations &amp; Key Lessons</h2>
+
+<LimitationPanel
+  title="Audit Disclosures &amp; Production Constraints"
+  tone="amber"
+  items={[
+    'Silent tabular ingestion gap: RAG_AUDIT_REPORT.md identified that tabular_pages extracted during parsing were dropped before final Weaviate indexing, restricting complex table QA to rows manually promoted into PostgreSQL (~220 rows).',
+    'Cross-encoder disabled in production: USE_LOCAL_RERANKER=False in Render deployment because loading sentence-transformers exceeded free/low-tier container RAM.',
+    'Small live benchmark set: 8 answerable + 2 excluded queries validate core fiscal and policy retrieval paths, not exhaustive departmental coverage across all 780 PDFs.',
+    'Mocked CI dependencies: GitHub Actions Run 3 verifies routing, SQL logic, and API contracts with SQLite and mocked external clients rather than live Supabase/Weaviate calls.',
+    'Key lesson: Always audit README claims and architectural diagrams against actual runtime entrypoints (app/main.py)—exposing disconnected LangGraph code and branch-specific benchmark numbers early prevents misleading system narratives.',
+  ]}
+/>
+
+<h2 id="contributions">8. Attribution &amp; My Role</h2>
+
+<ContributionBlock
+  entries={[
+    {
+      role: 'Solo Architecture & Full-Stack Build',
+      detail: 'Designed and implemented the entire repository: FastAPI server, HTML/JS UI, heuristic query router, SQLAlchemy fiscal schema, shifted-font PDF unscrambler, and Render deployment.',
+    },
+    {
+      role: 'Reliability Engineering & Audit',
+      detail: 'Authored RAG_AUDIT_REPORT.md documenting every gap between exploratory prototypes and deployed runtime behavior, implemented Weaviate-to-PostgreSQL circuit breakers, and stabilized Python 3.11/3.12 CI.',
+    },
+  ]}
+/>
+
+<h2 id="references">9. Source References &amp; Commit Pinning</h2>
+
+<SourceReferences
+  refs={[
+    {
+      label: 'GitHub Repository — main (f711a206)',
+      href: 'https://github.com/hemanth-sai-2203/ap-gov-finance-intel/tree/f711a20655deeea781fbd15b1736640b1cff3ff6',
+      detail: 'FastAPI runtime, PostgreSQL SQL engine, Weaviate search & UI',
+    },
+    {
+      label: 'Live Render Deployment',
+      href: 'https://ap-gov-finance-intel.onrender.com/',
+      detail: 'Deployed interactive interface (subject to Render free-tier cold start ~50–60s)',
+    },
+    {
+      label: 'Live Retrieval Benchmark Results JSON',
+      href: 'https://github.com/hemanth-sai-2203/ap-gov-finance-intel/blob/f711a20655deeea781fbd15b1736640b1cff3ff6/data/evaluation/results/live_retrieval_benchmark_results.json',
+      detail: 'Committed 10-query evaluation artifact (100% Hit@5, 0.875 Recall@5, 0.625 MRR@10)',
+    },
+    {
+      label: 'RAG Reliability & Audit Report (phase-1-rag-reliability @ 38d32865)',
+      href: 'https://github.com/hemanth-sai-2203/ap-gov-finance-intel/blob/38d32865ea0b5e33fa87fbf5ce3508627b692461/RAG_AUDIT_REPORT.md',
+      detail: 'Documents LangGraph disconnection, reranker status, corpus count variance, and dropped tabular pages',
+    },
+  ]}
+/>
